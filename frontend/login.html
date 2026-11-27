@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar | HYPE STYLE</title>
+  <link rel="icon" href="/assets/logo-oficial.jpg" type="image/jpeg">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body data-page="login" data-auth="login">
+  <div id="site-header"></div>
+
+  <main class="auth-wrap">
+    <div class="form-card">
+      <span class="eyebrow">Bem-vindo de volta</span>
+      <h1>Entrar</h1>
+      <p>Acesse sua conta para acompanhar pedidos e finalizar compras.</p>
+      <div id="formMessage"></div>
+      <form id="authForm">
+        <label class="field">
+          <span>E-mail</span>
+          <input type="email" name="email" placeholder="voce@email.com" required autocomplete="email">
+        </label>
+        <label class="field">
+          <span>Senha</span>
+          <input type="password" name="password" placeholder="Sua senha" required autocomplete="current-password">
+        </label>
+        <button class="btn btn-primary btn-block" type="submit">Entrar na conta</button>
+      </form>
+      <div class="form-links">
+        <a href="/cadastro.html">Criar conta</a>
+        <a href="/index.html">Voltar à loja</a>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+  <script type="module" src="/js/pages/auth.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carrinho | HYPE STYLE</title>
+  <link rel="icon" href="/assets/logo-oficial.jpg" type="image/jpeg">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body data-page="carrinho">
+  <div id="site-header"></div>
+
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <span class="eyebrow">Sua seleção</span>
+        <h1>Carrinho</h1>
+        <p>Confira as peças escolhidas antes de finalizar.</p>
+      </div>
+    </section>
+
+    <div class="container cart-layout">
+      <div class="cart-list" id="cartList"><div class="loading">Carregando carrinho...</div></div>
+      <aside class="summary-card">
+        <h3>Resumo</h3>
+        <div class="summary-line"><span>Produtos</span><span id="summaryItems">0</span></div>
+        <div class="summary-line"><span>Frete</span><span class="text-blue">Grátis</span></div>
+        <div class="summary-line total"><span>Total</span><span id="summaryTotal">R$ 0,00</span></div>
+        <a href="/checkout.html" class="btn btn-primary btn-block" id="checkoutButton" style="margin-top: 22px;">Finalizar compra</a>
+        <a href="/catalogo.html" class="btn btn-outline btn-block" style="margin-top: 10px;">Continuar comprando</a>
+      </aside>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+  <script type="module" src="/js/pages/carrinho.js"></script>
+</body>
+</html>

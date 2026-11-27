@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 180" role="img" aria-label="HYPE STYLE">
+  <title>HYPE STYLE</title>
+  <g transform="translate(0,6) scale(0.33)">
+    <path d="M56 64 L168 120 L140 214 Z" fill="#0B0D12"/>
+    <path d="M456 64 L344 120 L372 214 Z" fill="#0B0D12"/>
+    <path d="M84 100 L150 132 L136 178 Z" fill="#2563EB"/>
+    <path d="M428 100 L362 132 L376 178 Z" fill="#2563EB"/>
+    <path d="M256 88 C170 88 108 152 104 238 C100 320 154 398 256 464 C358 398 412 320 408 238 C404 152 342 88 256 88 Z" fill="#0B0D12"/>
+    <path d="M256 126 C198 126 158 170 156 234 C154 292 190 356 256 410 C322 356 358 292 356 234 C354 170 314 126 256 126 Z" fill="#F5F7FA"/>
+    <path d="M256 126 L232 214 L256 246 L280 214 Z" fill="#2563EB"/>
+    <path d="M172 236 L226 250 L206 272 L164 258 Z" fill="#0B0D12"/>
+    <path d="M340 236 L286 250 L306 272 L348 258 Z" fill="#0B0D12"/>
+    <path d="M180 246 L216 254 L204 264 Z" fill="#2563EB"/>
+    <path d="M332 246 L296 254 L308 264 Z" fill="#2563EB"/>
+    <path d="M210 306 L302 306 L286 366 L256 386 L226 366 Z" fill="#0B0D12"/>
+    <path d="M256 386 L232 348 L256 356 Z" fill="#F5F7FA"/>
+    <path d="M256 386 L280 348 L256 356 Z" fill="#F5F7FA"/>
+    <path d="M222 372 L238 410 L244 372 Z" fill="#F5F7FA"/>
+    <path d="M290 372 L274 410 L268 372 Z" fill="#F5F7FA"/>
+  </g>
+  <text x="196" y="92" font-family="Arial, Helvetica, sans-serif" font-size="66" font-weight="900" letter-spacing="2" fill="#0B0D12">HYPE</text>
+  <text x="196" y="156" font-family="Arial, Helvetica, sans-serif" font-size="66" font-weight="900" letter-spacing="2" fill="#2563EB">STYLE</text>
+</svg>

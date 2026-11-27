@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<title>HYPE STYLE — acervo 16 imagens</title>
+<style>
+  body { background:#111; color:#eee; font:15px system-ui; margin:0; padding:24px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  p { color:#aaa; margin:0 0 20px; }
+  .grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:16px; max-width:1200px; }
+  .card { background:#1b1b1b; border:1px solid #333; border-radius:10px; padding:10px; }
+  .card.real { border-color:#0af; }
+  .card img { width:100%; height:240px; object-fit:contain; background:#000; border-radius:6px; display:block; }
+  .card b { display:block; margin-top:10px; font-size:14px; }
+  .card span { display:block; color:#888; font-size:11px; margin-top:3px; }
+</style>
+</head>
+<body>
+<h1>HYPE STYLE — 8 do piloto + 8 fotos reais (16)</h1>
+<p>Mantido o piloto; adicionadas as fotos do ZIP com os nomes enviados. Nada cadastrado no banco ainda.</p>
+<div class="grid" id="grid"></div>
+<script>
+const itens = [["01-blusa-wolf.jpg","Blusa Wolf (piloto)","piloto"],["02-bermuda-wolf.jpg","Bermuda Wolf (piloto)","piloto"],["03-cargo-wolf.jpg","Cargo Wolf (piloto)","piloto"],["04-conjunto-wolf-complete.jpg","Conjunto Wolf Complete (piloto)","piloto"],["05-moletom-wolf-elite.jpg","Moletom Wolf Elite (piloto)","piloto"],["06-jaqueta-wolf.jpg","Jaqueta Wolf (piloto)","piloto"],["07-tenis-urbano.jpg","Tênis urbano original (piloto)","piloto"],["08-wolf-cap.jpg","Wolf Cap (piloto)","piloto"],["09-street-sneakers.jpg","Street Sneakers — Tênis streetwear","real"],["10-baggy-sweat.jpg","Baggy Sweat — Calça de moletom larga","real"],["11-varsity-jacket.jpg","Varsity Jacket — Jaqueta college","real"],["12-vintage-tee.jpg","Vintage Tee — Camiseta estonada","real"],["13-hoodie-wolf.jpg","Hoodie Wolf — Moletom com capuz","real"],["14-parachute-cargo.jpg","Parachute Cargo — Calça cargo","real"],["15-jorts-denim.jpg","Jorts Denim — Bermuda jeans larga","real"],["16-oversized-wolf.jpg","Oversized Wolf — Camiseta oversized","real"]];
+document.getElementById('grid').innerHTML = itens.map(([f,n,tipo]) =>
+  '<div class="card '+tipo+'"><img src="'+encodeURIComponent(f)+'"><b>'+n+'</b><span>'+f+'</span></div>'
+).join('');
+</script>
+</body>
+</html>

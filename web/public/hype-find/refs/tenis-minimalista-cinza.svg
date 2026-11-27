@@ -1,0 +1,12 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 1000' role='img' aria-label='Referência ilustrativa de moda'>
+  <defs>
+    <linearGradient id='bg' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#0f172a'/><stop offset='100%' stop-color='#1f2937'/></linearGradient>
+    <linearGradient id='ac' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#94a3b8' stop-opacity='0.95'/><stop offset='100%' stop-color='#94a3b8' stop-opacity='0.55'/></linearGradient>
+    <filter id='s' x='-20%' y='-20%' width='140%' height='140%'><feDropShadow dx='0' dy='18' stdDeviation='18' flood-color='#000' flood-opacity='0.28'/></filter>
+  </defs>
+  <rect width='800' height='1000' fill='url(#bg)'/>
+  <circle cx='650' cy='120' r='140' fill='#94a3b8' fill-opacity='0.08'/>
+  <circle cx='120' cy='860' r='180' fill='#ffffff' fill-opacity='0.04'/>
+  <g filter='url(#s)'><path d='M170 612 C230 562, 320 547, 390 562 C455 577, 500 562, 560 527 C590 512, 640 517, 660 547 C685 587, 665 650, 610 675 C540 705, 420 725, 290 715 C210 708, 150 680, 145 645 C142 630, 150 622, 170 612 Z' fill='#9ca3af' stroke='#e5e7eb' stroke-width='7'/><path d='M250 587 C310 547, 360 537, 415 547 L470 567 L430 612 C360 627, 290 627, 235 607 Z' fill='#6b7280' stroke='#e5e7eb' stroke-width='5'/><path d='M210 642 L610 682' stroke='#111827' stroke-opacity='0.10' stroke-width='16' stroke-linecap='round'/></g>
+  <text x='48' y='948' fill='#ffffff' fill-opacity='0.55' font-family='Arial, sans-serif' font-size='24' letter-spacing='2'>HYPE FIND • REFERÊNCIA ILUSTRATIVA</text>
+</svg>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administração | HYPE STYLE</title>
+  <link rel="icon" href="/assets/logo-oficial.jpg" type="image/jpeg">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body data-page="admin">
+  <div id="site-header"></div>
+
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <span class="eyebrow">Área restrita</span>
+        <h1>Administração</h1>
+        <p>Gerencie produtos, pedidos e usuários da loja.</p>
+      </div>
+    </section>
+
+    <div class="container section" style="padding-bottom: 80px;">
+      <div class="admin-grid" id="adminSummary"></div>
+      <div id="adminMessage"></div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="produtos">Produtos</button>
+        <button class="tab" data-tab="pedidos">Pedidos</button>
+        <button class="tab" data-tab="usuarios">Usuários</button>
+      </div>
+
+      <section class="tab-panel active" id="panel-produtos">
+        <form class="admin-form" id="productForm">
+          <h3 id="formTitle">Novo produto</h3>
+          <label class="field"><span>Nome</span><input name="name" required minlength="2"></label>
+          <label class="field"><span>Categoria</span><select name="categoryId" id="productCategory" required></select></label>
+          <label class="field full"><span>Descrição</span><textarea name="description" required minlength="10"></textarea></label>
+          <label class="field"><span>Preço (R$)</span><input type="number" name="price" step="0.01" min="0.01" required></label>
+          <label class="field"><span>Estoque</span><input type="number" name="stock" min="0" required></label>
+          <label class="field"><span>Imagem (URL)</span><input name="imageUrl" placeholder="/assets/produtos/..."></label>
+          <label class="field"><span>Selo (opcional)</span><input name="badge" placeholder="NOVO, MAIS VENDIDO..."></label>
+          <label class="field"><span>Destaque</span><select name="featured"><option value="false">Não</option><option value="true">Sim</option></select></label>
+          <label class="field"><span>Ativo</span><select name="active"><option value="true">Sim</option><option value="false">Não</option></select></label>
+          <div class="full" style="display:flex;gap:10px;">
+            <button class="btn btn-primary" type="submit" id="saveProduct">Salvar produto</button>
+            <button class="btn btn-outline" type="button" id="cancelEdit" hidden>Cancelar edição</button>
+          </div>
+        </form>
+        <div class="table-wrap" id="productsTable"><div class="loading">Carregando...</div></div>
+      </section>
+
+      <section class="tab-panel" id="panel-pedidos">
+        <div class="table-wrap" id="ordersTable"><div class="loading">Carregando...</div></div>
+      </section>
+
+      <section class="tab-panel" id="panel-usuarios">
+        <div class="table-wrap" id="usersTable"><div class="loading">Carregando...</div></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+  <script type="module" src="/js/pages/admin.js"></script>
+</body>
+</html>

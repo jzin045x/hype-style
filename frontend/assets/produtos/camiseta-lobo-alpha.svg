@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Camiseta Lobo Alpha">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111827"/>
+      <stop offset="1" stop-color="#0B0D12"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <circle cx="300" cy="270" r="210" fill="#2563EB" opacity="0.07"/>
+  <text x="30" y="566" font-family="Arial,sans-serif" font-size="20" font-weight="900" letter-spacing="4" fill="#FFFFFF" opacity="0.35">HYPE STYLE</text>
+  <path d="M215 120 L255 100 Q300 135 345 100 L385 120 L445 180 L400 225 L372 195 L372 485 L228 485 L228 195 L200 225 L155 180 Z" fill="#101319" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="3"/>
+  <path d="M255 100 Q300 135 345 100" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="4"/>
+  <text x="300" y="320" text-anchor="middle" font-family="Arial,sans-serif" font-size="52" font-weight="900" letter-spacing="3" fill="#3B82F6">HYPE</text>
+  <text x="300" y="365" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" font-weight="900" letter-spacing="8" fill="#3B82F6">STYLE</text>
+</svg>

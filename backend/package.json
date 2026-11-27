@@ -1,0 +1,41 @@
+{
+  "name": "hype-style-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API REST da loja HYPE STYLE (Node.js + TypeScript + MySQL)",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/server.js",
+    "build": "tsc -p tsconfig.json",
+    "db:setup": "node dist/setup-db.js",
+    "db:tcc": "node dist/tcc-migrate.js",
+    "db:coupons": "node dist/coupons-migrate.js",
+    "db:hype-find": "node dist/hype-find-migrate.js",
+    "db:hype-find:v2": "node dist/hype-find-v2-migrate.js",
+    "db:migrate": "npm run db:tcc && npm run db:coupons && npm run db:hype-find",
+    "test": "tsx --test tests"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.18",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.5.0",
+    "mysql2": "^3.11.5",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/adm-zip": "^0.5.8",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.7",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

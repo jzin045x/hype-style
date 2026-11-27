@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Boné Lobo Snapback">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111827"/>
+      <stop offset="1" stop-color="#0B0D12"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <circle cx="300" cy="270" r="210" fill="#2563EB" opacity="0.07"/>
+  <text x="30" y="566" font-family="Arial,sans-serif" font-size="20" font-weight="900" letter-spacing="4" fill="#FFFFFF" opacity="0.35">HYPE STYLE</text>
+  <path d="M150 335 Q150 140 300 140 Q450 140 450 335 Z" fill="#0B0D12" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="3"/>
+  <path d="M140 335 L460 335 Q500 335 500 385 Q500 420 450 420 L150 420 Q100 420 100 385 Q100 335 140 335 Z" fill="#2563EB"/>
+  <path d="M300 150 L300 335" stroke="#FFFFFF" stroke-opacity="0.25" stroke-width="4"/>
+  <text x="300" y="270" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="900" fill="#FFFFFF">HYPE</text>
+</svg>

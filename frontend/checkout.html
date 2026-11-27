@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Finalizar pedido | HYPE STYLE</title>
+  <link rel="icon" href="/assets/logo-oficial.jpg" type="image/jpeg">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body data-page="carrinho">
+  <div id="site-header"></div>
+
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <span class="eyebrow">Quase lá</span>
+        <h1>Finalizar pedido</h1>
+        <p>Preencha os dados de entrega para concluir sua compra.</p>
+      </div>
+    </section>
+
+    <div class="container cart-layout" style="padding-top: 40px;">
+      <div>
+        <div id="checkoutMessage"></div>
+        <form id="checkoutForm">
+          <div class="checkout-grid">
+            <label class="field full"><span>Nome completo</span><input name="customerName" required minlength="2" autocomplete="name"></label>
+            <label class="field full"><span>E-mail</span><input type="email" name="customerEmail" required autocomplete="email"></label>
+            <label class="field full"><span>Endereço</span><input name="shippingAddress" required minlength="5" placeholder="Rua, número, complemento" autocomplete="street-address"></label>
+            <label class="field"><span>Cidade</span><input name="shippingCity" required minlength="2" autocomplete="address-level2"></label>
+            <label class="field"><span>CEP</span><input name="shippingZip" required minlength="5" placeholder="00000-000" autocomplete="postal-code"></label>
+            <label class="field full">
+              <span>Forma de pagamento</span>
+              <select name="paymentMethod">
+                <option value="pix">Pix</option>
+                <option value="credit_card">Cartão de crédito</option>
+                <option value="debit_card">Cartão de débito</option>
+              </select>
+            </label>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit" id="submitOrder">Confirmar pedido</button>
+        </form>
+      </div>
+
+      <aside class="summary-card">
+        <h3>Seu pedido</h3>
+        <div id="checkoutSummary"><div class="loading">Carregando...</div></div>
+      </aside>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+  <script type="module" src="/js/pages/checkout.js"></script>
+</body>
+</html>

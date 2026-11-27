@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Criar conta | HYPE STYLE</title>
+  <link rel="icon" href="/assets/logo-oficial.jpg" type="image/jpeg">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body data-page="login" data-auth="register">
+  <div id="site-header"></div>
+
+  <main class="auth-wrap">
+    <div class="form-card">
+      <span class="eyebrow">Junte-se ao hype</span>
+      <h1>Criar conta</h1>
+      <p>Cadastre-se para comprar, salvar seu carrinho e acompanhar seus pedidos.</p>
+      <div id="formMessage"></div>
+      <form id="authForm">
+        <label class="field">
+          <span>Nome completo</span>
+          <input type="text" name="name" placeholder="Seu nome" required minlength="2" autocomplete="name">
+        </label>
+        <label class="field">
+          <span>E-mail</span>
+          <input type="email" name="email" placeholder="voce@email.com" required autocomplete="email">
+        </label>
+        <label class="field">
+          <span>Senha</span>
+          <input type="password" name="password" placeholder="Mínimo 6 caracteres" required minlength="6" autocomplete="new-password">
+        </label>
+        <label class="field">
+          <span>Confirmar senha</span>
+          <input type="password" name="confirm" placeholder="Repita sua senha" required minlength="6" autocomplete="new-password">
+        </label>
+        <button class="btn btn-primary btn-block" type="submit">Criar minha conta</button>
+      </form>
+      <div class="form-links">
+        <a href="/login.html">Já tenho conta</a>
+        <a href="/index.html">Voltar à loja</a>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+  <script type="module" src="/js/pages/auth.js"></script>
+</body>
+</html>

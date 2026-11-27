@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 112" width="240" height="112">
+  <defs>
+    <linearGradient id="hs-lobo-linha" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#93C5FD"/>
+      <stop offset="0.42" stop-color="#3B82F6"/>
+      <stop offset="1" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="hs-lobo-corpo" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#123A9E" stop-opacity="0.3"/>
+      <stop offset="0.55" stop-color="#0A2166" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#050F38" stop-opacity="0.16"/>
+    </linearGradient>
+    <radialGradient id="hs-olho-halo">
+      <stop offset="0" stop-color="#7DD3FC" stop-opacity="0.8"/>
+      <stop offset="0.45" stop-color="#2563EB" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#1D4ED8" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="hs-lobo-brilho" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.4" result="borrado"/>
+      <feMerge>
+        <feMergeNode in="borrado"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="hs-olho-brilho" x="-300%" y="-300%" width="700%" height="700%">
+      <feGaussianBlur stdDeviation="2.4" result="brilho"/>
+      <feMerge>
+        <feMergeNode in="brilho"/>
+        <feMergeNode in="brilho"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <path d="M38 30 L52 62 L44 66 L62 96 L78 84 L96 92 L120 96 L144 92 L162 84 L178 96 L196 66 L188 62 L202 30 L168 44 L150 34 L120 40 L90 34 L72 44 Z" fill="url(#hs-lobo-corpo)" stroke="none"/>
+
+  <g fill="none" stroke="url(#hs-lobo-linha)" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.42" filter="url(#hs-lobo-brilho)">
+    <path d="M38 30 L52 62 L44 66 L62 96 L78 84 L96 92 L120 96 L144 92 L162 84 L178 96 L196 66 L188 62 L202 30 L168 44 L150 34 L120 40 L90 34 L72 44 Z"/>
+    <path d="M52 62 L70 56 L84 64 L96 56 L120 62 L144 56 L156 64 L170 56 L188 62"/>
+    <path d="M84 64 L96 78 L108 64 M132 64 L144 78 L156 64"/>
+    <path d="M104 82 L120 88 L136 82 L120 100 Z" fill="url(#hs-lobo-linha)" stroke="none"/>
+  </g>
+
+  <g filter="url(#hs-olho-brilho)">
+    <ellipse cx="100" cy="71" rx="18" ry="11" fill="url(#hs-olho-halo)"/>
+    <ellipse cx="140" cy="71" rx="18" ry="11" fill="url(#hs-olho-halo)"/>
+    <path d="M95 68 Q100 65 105 69 Q100 74 95 68 Z" fill="#7DD3FC"/>
+    <path d="M135 68 Q140 65 145 69 Q140 74 135 68 Z" fill="#7DD3FC"/>
+    <circle cx="100" cy="69" r="1.8" fill="#F0F9FF"/>
+    <circle cx="140" cy="69" r="1.8" fill="#F0F9FF"/>
+  </g>
+</svg>

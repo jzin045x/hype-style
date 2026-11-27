@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catálogo | HYPE STYLE</title>
+  <link rel="icon" href="/assets/logo-oficial.jpg" type="image/jpeg">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body data-page="catalogo">
+  <div id="site-header"></div>
+
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <span class="eyebrow">Coleção completa</span>
+        <h1>Catálogo</h1>
+        <p>Escolha sua categoria, filtre e encontre a peça certa.</p>
+      </div>
+    </section>
+
+    <div class="container catalog-layout">
+      <aside class="filter-panel">
+        <h3>Categorias</h3>
+        <div id="categoryFilters"><div class="loading">Carregando...</div></div>
+      </aside>
+
+      <div>
+        <div class="catalog-toolbar">
+          <label class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg>
+            <input type="search" id="searchInput" placeholder="Buscar por nome ou descrição...">
+          </label>
+          <select id="sortSelect" aria-label="Ordenar produtos">
+            <option value="recent">Mais recentes</option>
+            <option value="price_asc">Menor preço</option>
+            <option value="price_desc">Maior preço</option>
+          </select>
+          <span class="results-count" id="resultsCount"></span>
+        </div>
+        <div class="product-grid" id="productGrid"><div class="loading">Carregando produtos...</div></div>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+  <script type="module" src="/js/pages/catalogo.js"></script>
+</body>
+</html>

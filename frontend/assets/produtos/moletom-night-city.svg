@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Moletom Night City">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111827"/>
+      <stop offset="1" stop-color="#0B0D12"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <circle cx="300" cy="270" r="210" fill="#2563EB" opacity="0.07"/>
+  <text x="30" y="566" font-family="Arial,sans-serif" font-size="20" font-weight="900" letter-spacing="4" fill="#FFFFFF" opacity="0.35">HYPE STYLE</text>
+  <path d="M225 145 Q300 75 375 145 L405 175 L455 225 L410 270 L382 240 L382 490 L218 490 L218 240 L190 270 L145 225 L195 175 Z" fill="#172554" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="3"/>
+  <path d="M225 145 Q300 75 375 145 Q300 120 225 145 Z" fill="#60A5FA"/>
+  <path d="M270 190 L270 250 M330 190 L330 250" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="5"/>
+  <path d="M218 400 L382 400 L382 445 L218 445 Z" fill="#000000" opacity="0.25"/>
+  <text x="300" y="345" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="900" letter-spacing="3" fill="#60A5FA">HYPE</text>
+</svg>
