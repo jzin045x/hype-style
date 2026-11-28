@@ -937,15 +937,17 @@
           height: auto !important;
           min-width: 0 !important;
         }
+        /* Login/profile ficam na gaveta: no header virariam alvos de 17-31px. */
+        #hs-acoes-header > :nth-child(5) { display: none !important; }
+        #hs-menu-mobile > div { min-height: 44px !important; }
         #hs-acoes-header > :nth-child(1) { order: 1 !important; }
         #hs-acoes-header > :nth-child(2) {
           order: 4 !important;
-          width: calc(100% - 30px) !important;
+          width: calc(100% - 56px) !important;
           min-width: 0 !important;
-          flex: 1 1 calc(100% - 30px) !important;
+          flex: 1 1 calc(100% - 56px) !important;
         }
-        #hs-acoes-header > :nth-child(3) { order: 5 !important; }
-        #hs-acoes-header > :nth-child(5) { order: 2 !important; }
+        #hs-acoes-header > :nth-child(3) { order: 4 !important; }
         #hs-acoes-header > :nth-child(6),
         #hs-acoes-header > :nth-child(7) { order: 3 !important; }
         #hs-acoes-header input { width: 100% !important; }
@@ -973,6 +975,40 @@
         #hs-footer [class*="r-flexDirection-18u37iz"] { flex-direction: column !important; align-items: flex-start !important; }
         #conteudo-principal [class*="r-minWidth-11v9fek"],
         #conteudo-principal [class*="r-minWidth-ek4qxl"] { min-width: 0 !important; }
+
+        /* Alvos de toque com mínimo de 44px e filtros com scroll no mobile. */
+        #hs-menu-toggle,
+        #hs-tema-switcher { min-width: 44px !important; min-height: 44px !important; justify-content: center !important; }
+        #hs-acoes-header input { min-height: 44px !important; }
+        #hs-acessibilidade-wrap > [role="button"],
+        #hs-acoes-header > :nth-child(6),
+        #hs-acoes-header > :nth-child(7) { min-height: 44px !important; min-width: 44px !important; align-items: center !important; justify-content: center !important; }
+        #hs-filtros[data-aberta="1"] { max-height: min(60vh, 460px) !important; overflow-y: auto !important; }
+        #hs-redes-posts > div { width: 100% !important; min-width: 0 !important; flex: 1 1 100% !important; }
+        #hs-redes-acoes { width: 100% !important; }
+        #hs-redes-acoes > div { max-width: 100% !important; padding: 12px 14px !important; }
+        #hs-redes-acoes div { white-space: normal !important; }
+        #hs-produto-layout div[tabindex="0"],
+        #hs-produto-layout [role="button"],
+        #hs-produto-favorito { min-width: 44px !important; min-height: 44px !important; align-items: center !important; justify-content: center !important; }
+        .r-fontSize-qqjak8,
+        .r-fontSize-10x49cs,
+        #hs-equipe-funcao,
+        #hs-equipe-epigrafe { font-size: 11px !important; }
+
+        /* Demais alvos de toque: toolbar, rodapé, formulários e links de retorno. */
+        #hs-catalogo-toolbar > *,
+        #hs-catalogo-toolbar input,
+        #hs-footer [tabindex="0"],
+        #hs-footer [role="link"],
+        #conteudo-principal [role="checkbox"],
+        #conteudo-principal [role="link"],
+        #conteudo-principal [aria-label="Mostrar senha"],
+        #conteudo-principal [aria-label^="Voltar para a página"],
+        #hs-redes-acoes [tabindex="0"],
+        [aria-label^="Área administrativa"] { min-height: 44px !important; align-items: center !important; }
+        #conteudo-principal [aria-label="Mostrar senha"],
+        #hs-footer [aria-label^="Abrir perfil"] { min-width: 44px !important; justify-content: center !important; }
       }
     </style>
   </head>

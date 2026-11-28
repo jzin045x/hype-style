@@ -172,7 +172,7 @@ export function ProductScreen() {
           <View style={{ flex: 1, minWidth: 300 }}>
             <Text style={s.eyebrow}>{product.category_name}</Text>
             <Text style={s.detailTitle}>{product.name}</Text>
-            <TouchableOpacity onPress={() => void toggleFavorito()} style={{ alignSelf: 'flex-start', marginTop: 10 }}>
+            <TouchableOpacity nativeID="hs-produto-favorito" onPress={() => void toggleFavorito()} style={{ alignSelf: 'flex-start', marginTop: 10 }}>
               <Text style={{ color: favorito ? '#F472B6' : C.muted, fontSize: 22 }}>{favorito ? '❤' : '♡'}</Text>
             </TouchableOpacity>
             {product.badge ? (

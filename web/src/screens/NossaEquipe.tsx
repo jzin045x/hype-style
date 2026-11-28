@@ -226,7 +226,7 @@ function PessoaCard({ pessoa, fade }: { pessoa: Pessoa; fade: Animated.Value }) 
         )}
       </View>
       <View style={faixaPreta}>
-        <Text style={tituloSobre}>{pessoa.descricao || pessoa.funcao}</Text>
+        <Text nativeID="hs-equipe-funcao" style={tituloSobre}>{pessoa.descricao || pessoa.funcao}</Text>
         <Text style={nomeSobre}>{pessoa.nome}</Text>
       </View>
     </Animated.View>
@@ -281,7 +281,7 @@ export function NossaEquipeScreen() {
           <Text style={pageTitle}>Nossa equipe</Text>
           <Text style={intro}>{text('equipe.intro')}</Text>
           <View style={epigrafeBox}>
-            <Text style={epigrafeLabel}>Epígrafe</Text>
+            <Text nativeID="hs-equipe-epigrafe" style={epigrafeLabel}>Epígrafe</Text>
             <Text style={epigrafeTexto}>{text('equipe.epigrafe')}</Text>
             <Text style={epigrafeRef}>– Mateus 6:33</Text>
           </View>

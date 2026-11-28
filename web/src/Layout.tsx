@@ -161,6 +161,18 @@ function Header() {
           <TouchableOpacity onPress={() => { setMenuAberto(false); navigate(isAdmin ? '/admin' : '/admin-login'); }} style={{ paddingVertical: 12 }}>
             <Text style={{ color: C.blueLight, fontSize: 14, fontWeight: '800', textTransform: 'uppercase' }}>Admin</Text>
           </TouchableOpacity>
+          {(features.login === false ? [] : user
+            ? [{ label: 'Meu perfil', to: '/perfil' }, { label: 'Sair', to: '/' }]
+            : [{ label: 'Entrar', to: '/login' }, { label: 'Cadastrar', to: '/cadastro' }]
+          ).map((item) => (
+            <TouchableOpacity key={item.label} onPress={() => {
+              setMenuAberto(false);
+              if (item.label === 'Sair') logout();
+              navigate(item.to);
+            }} style={{ paddingVertical: 14 }}>
+              <Text style={{ color: C.blueLight, fontSize: 14, fontWeight: '800', textTransform: 'uppercase' }}>{item.label}</Text>
+            </TouchableOpacity>
+          ))}
         </View>
       ) : null}
     </View>
@@ -197,7 +209,7 @@ function Footer() {
   const footerNav = navFooter.filter((l: any) => l?.visible !== false && l?.to && l?.label && allowNav(String(l.to)));
   const footerAccount = navAccount.filter((l: any) => l?.visible !== false && l?.to && l?.label && allowNav(String(l.to)));
   return (
-    <View style={s.footer}>
+    <View nativeID="hs-footer" style={s.footer}>
       <View style={s.container}>
         <View style={s.footerGrid}>
           <View style={s.footerCol}>

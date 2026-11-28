@@ -107,7 +107,7 @@ export function RedeSocialScreen() {
         </Text>
 
         <Text style={estilos.tituloPosts}>Publicações</Text>
-        <View style={estilos.posts}>
+        <View nativeID="hs-redes-posts" style={estilos.posts}>
           {rede.posts.map((post, indice) => (
             <View key={post.imagem} style={estilos.post}>
               <Image
@@ -125,7 +125,7 @@ export function RedeSocialScreen() {
         </View>
       </View>
 
-      <View style={estilos.acoes}>
+      <View nativeID="hs-redes-acoes" style={estilos.acoes}>
         <Button title="Voltar para Sobre a loja" variant="outline" onPress={() => navigate('/sobre')} />
         <Button title="Ver a coleção" onPress={() => navigate('/catalogo')} />
       </View>
