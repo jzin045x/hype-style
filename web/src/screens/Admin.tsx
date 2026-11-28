@@ -1,7 +1,7 @@
 import { createElement, useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { api, imageUrl, money, priceLabel, type AdminCoupon, type AdminCouponInput, type AdminHypeFindSearch, type AdminHypeFindSettings, type AdminHypeFindStats, type AdminMeuCatalogoStats, type AdminSummary, type AdminUser, type Category, type ImportResult, type OrderDetail, type Product, type ProductImage, type SiteAsset, type SiteConfigData } from '../api';
-import { GRUPOS_TEXTO, SLOTS_LOGO, TEXTOS_PADRAO, type ChaveTexto, type SlotLogo } from '../content-defaults';
+import { GRUPOS_TEXTO, SLOTS_IMAGEM_HOME, SLOTS_LOGO, TEXTOS_PADRAO, validarTextosSite, type ChaveTexto, type SlotLogo } from '../content-defaults';
 import { notificarConteudoAlterado } from '../content';
 import { notifySiteConfigUpdated } from '../site-config';
 import { Button, EmptyView, Field, LoadingView, StatusPill } from '../components';
@@ -116,6 +116,7 @@ export function AdminScreen() {
   const [siteCfg, setSiteCfg] = useState<SiteConfigData | null>(null);
   const [siteCfgHistory, setSiteCfgHistory] = useState<Array<{ id: number; action: string; created_at: string }>>([]);
   const [siteCfgLoading, setSiteCfgLoading] = useState(false);
+  const [siteCfgError, setSiteCfgError] = useState('');
   const [siteCfgSaving, setSiteCfgSaving] = useState(false);
   const [siteDbStatus, setSiteDbStatus] = useState<import('../api').SiteConfigDbStatus | null>(null);
   const [siteDbLoading, setSiteDbLoading] = useState(false);
@@ -175,12 +176,16 @@ export function AdminScreen() {
 
   const carregarSiteConfig = useCallback(async () => {
     setSiteCfgLoading(true);
+    setSiteCfgError('');
     try {
       const dados = await api.adminSiteConfig();
       setSiteCfg(dados.draft ?? dados.config ?? {});
       setSiteCfgHistory(dados.history ?? []);
     } catch (err) {
-      show((err as Error).message);
+      const mensagem = (err as Error).message || 'Não foi possível carregar as configurações.';
+      setSiteCfg(null);
+      setSiteCfgError(mensagem);
+      show(mensagem);
     } finally {
       setSiteCfgLoading(false);
     }
@@ -289,12 +294,11 @@ export function AdminScreen() {
 
   async function salvarTextos() {
     if (salvandoConteudo) return;
+    const textos: Record<string, string> = { ...textosSite };
+    const invalido = validarTextosSite(textos);
+    if (invalido) { show(invalido); return; }
     setSalvandoConteudo(true);
     try {
-      const textos: Record<string, string> = { ...textosSite };
-      GRUPOS_TEXTO.forEach((grupo) => grupo.itens.forEach(({ chave }) => {
-        textos[chave] = textoAtual(chave);
-      }));
       await api.saveContent(textos);
       notificarConteudoAlterado();
       show('Textos salvos. A loja já mostra as novidades.');
@@ -406,7 +410,7 @@ export function AdminScreen() {
   const textosCustom = Object.keys(textosSite)
     .filter((chave) => !chavesPadrao.has(chave))
     .sort((a, b) => a.localeCompare(b));
-  const slotsBase = new Set<string>(SLOTS_LOGO.map((item) => item.slot));
+  const slotsBase = new Set<string>([...SLOTS_LOGO.map((item) => item.slot), ...SLOTS_IMAGEM_HOME.map((item) => item.slot)]);
   const assetsCustom = assetsSite.filter((item) => !slotsBase.has(item.slot));
 
   function adicionarTextoCustom() {
@@ -922,6 +926,41 @@ export function AdminScreen() {
           })}
 
           <View style={[s.table, { padding: 18, gap: 14 }]}>
+            <Text style={[s.footerTitle, { marginBottom: 0 }]}>Imagens da Home</Text>
+            <Text style={s.mutedText}>
+              Estes slots aparecem na Home. A imagem enviada fica salva em site_assets e substitui a imagem atual; "Remover" volta ao padrão.
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+              {SLOTS_IMAGEM_HOME.map((item) => {
+                const ativo = AssetPorSlot(item.slot);
+                return (
+                  <View key={item.slot} style={{ borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, gap: 8, minWidth: 240, maxWidth: 320 }}>
+                    <Text style={{ color: C.white, fontSize: 13, fontWeight: '800' }}>{item.rotulo}</Text>
+                    {ativo?.imageUrl ? (
+                      <Image source={{ uri: imageUrl(ativo.imageUrl) }} style={{ width: '100%', height: 120, borderRadius: 8, backgroundColor: C.black }} resizeMode="contain" />
+                    ) : (
+                      <Text style={{ color: C.muted, fontSize: 11 }}>
+                        {item.imagem ? 'Usando imagem padrão da Home.' : 'Sem imagem enviada: mantendo a imagem atual da Home.'}
+                      </Text>
+                    )}
+                    <Text style={{ color: C.muted, fontSize: 11 }}>{item.slot}</Text>
+                    <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+                      <TouchableOpacity onPress={() => abrirUpload(item.slot)}>
+                        <Text style={{ color: C.blueLight, fontSize: 12 }}>{ativo?.imageUrl ? 'Trocar imagem' : 'Enviar imagem'}</Text>
+                      </TouchableOpacity>
+                      {ativo?.imageUrl ? (
+                        <TouchableOpacity onPress={() => void restaurarLogo(item.slot)}>
+                          <Text style={{ color: '#FCA5A5', fontSize: 12 }}>Remover</Text>
+                        </TouchableOpacity>
+                      ) : null}
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={[s.table, { padding: 18, gap: 14 }]}>
             <Text style={[s.footerTitle, { marginBottom: 0 }]}>Configuração livre (qualquer página/seção)</Text>
             <Text style={s.mutedText}>
               Adicione campos de texto ou imagens para qualquer página/seção. Use chaves como <Text style={{ color: C.blueLight }}>pagina.secao.campo</Text> (ex.: <Text style={{ color: C.blueLight }}>home.hero.titulo</Text>). Depois de editar, clique em "Salvar textos".
@@ -1012,7 +1051,7 @@ export function AdminScreen() {
 
       {!loading && tab === 'config' ? (
         <View style={{ gap: 22 }}>
-          <Text style={s.pageText}>Central de comando: edite configurações da loja e publique no site. "Salvar rascunho" guarda sem publicar; "Publicar" aplica para todos os visitantes.</Text>
+          <Text style={s.pageText}>Central de comando: edite configurações da loja e publique no site. "Salvar rascunho" guarda sem publicar; "Publicar" aplica para todos os visitantes. Se houver imagem enviada na aba Conteúdo para o mesmo slot, ela prevalece sobre a URL desta aba.</Text>
           {createElement('input', {
             ref: blockImageInputRef,
             type: 'file',
@@ -1020,7 +1059,18 @@ export function AdminScreen() {
             style: { display: 'none' },
             onChange: (evento: ChangeEvent<HTMLInputElement>) => void enviarImagemBloco(evento),
           })}
-          {siteCfgLoading || !siteCfg ? <LoadingView label="Carregando configurações..." /> : (
+          {siteCfgLoading ? <LoadingView label="Carregando configurações..." /> : siteCfgError || !siteCfg ? (
+            <View style={[s.table, { padding: 18, gap: 12 }]}>
+              <Text style={[s.footerTitle, { marginBottom: 0 }]}>Central de comando indisponível</Text>
+              <Text style={s.mutedText}>
+                Esta aba depende das tabelas site_config e site_config_history no banco. Enquanto elas não existirem, as configurações da Central não podem ser carregadas, salvas nem publicadas. Os textos e imagens da aba Conteúdo continuam funcionando normalmente.
+              </Text>
+              {siteCfgError ? <Text style={{ color: '#BFDBFE', fontSize: 12 }}>Erro retornado: {siteCfgError}</Text> : null}
+              <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+                <Button title="Tentar novamente" small onPress={() => void carregarSiteConfig()} />
+              </View>
+            </View>
+          ) : (
             <>
               {(() => {
                 const cfg: any = siteCfg;

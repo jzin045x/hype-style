@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { Image, Text, TouchableOpacity, View } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 import { api, type Category, type Product } from '../api';
@@ -6,6 +6,7 @@ import { AppLink, Button, EmptyView, LoadingView, ProductCard, SectionHead } fro
 import { useAuth } from '../auth';
 import { useCart } from '../cart';
 import { useContent } from '../content';
+import { destinoValido, mesclarConteudoEditado } from '../content-defaults';
 import { useSiteConfig } from '../site-config';
 import { useToast } from '../toast';
 import { CategoriasSection } from '../categorias';
@@ -304,11 +305,13 @@ function OriginalIdentidadeBanner({ cfg, navigate }: { cfg: any; navigate: (to: 
 
 export function Home() {
   const navigate = useNavigate();
+  const irPara = (destino: string) => navigate(destinoValido(destino) ? destino : '/');
   const { user } = useAuth();
   const { show } = useToast();
   const { add } = useCart();
-  const { text } = useContent();
+  const { text, texts, assets } = useContent();
   const { config } = useSiteConfig();
+  const cfgHome = useMemo(() => mesclarConteudoEditado(config, texts, assets), [config, texts, assets]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [featured, setFeatured] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -347,9 +350,9 @@ export function Home() {
 
   const totalProducts = categories.reduce((sum, category) => sum + Number(category.total || 0), 0);
 
-  const features: any = config.features ?? {};
-  const homeSections = Array.isArray(config.homeSections) && config.homeSections.length
-    ? config.homeSections
+  const features: any = cfgHome.features ?? {};
+  const homeSections = Array.isArray(cfgHome.homeSections) && cfgHome.homeSections.length
+    ? cfgHome.homeSections
     : [{ id: 'hero', label: 'Hero', enabled: true }, { id: 'banner', label: 'Banner lançamento', enabled: true }, { id: 'categorias', label: 'Categorias', enabled: true }, { id: 'marcas', label: 'Marcas', enabled: true }, { id: 'original', label: 'Bloco original', enabled: true }, { id: 'hypefind', label: 'HYPE FIND', enabled: true }, { id: 'destaques', label: 'Destaques', enabled: true }];
   const sectionCfg = (id: string) => (homeSections as any[]).find((s: any) => s?.id === id) ?? {};
   const sc = (id: string, key: string, fallback: string) => {
@@ -381,22 +384,22 @@ export function Home() {
             <Text style={s.heroTitle}>{sc('hero','title', text('home.heroTitleTop'))}{'\n'}<Text style={s.heroTitleBlue}>{sc('hero','highlight', text('home.heroTitleHighlight'))}</Text></Text>
             <Text style={s.heroText}>{sc('hero','text', text('home.heroText'))}</Text>
             <View style={s.heroActions}>
-              <Button title={sc('hero','ctaLabel','Ver coleção')} onPress={() => navigate(sc('hero','ctaTo','/catalogo'))} />
-              <Button title={sc('hero','cta2Label','Nossas categorias')} variant="outline" onPress={() => navigate(sc('hero','cta2To','/catalogo'))} />
+              <Button title={sc('hero','ctaLabel', text('home.heroCtaLabel'))} onPress={() => irPara(sc('hero','ctaTo', text('home.heroCtaTo')))} />
+              <Button title={sc('hero','cta2Label', text('home.heroCta2Label'))} variant="outline" onPress={() => irPara(sc('hero','cta2To', text('home.heroCta2To')))} />
             </View>
             <TouchableOpacity testID="hs-link-admin" accessibilityRole="link" accessibilityLabel="Área administrativa: entrar" onPress={() => navigate(user?.role === 'admin' ? '/admin' : '/login?redirect=/admin')} style={{ alignSelf: 'flex-start', marginTop: 14, paddingVertical: 6 }}>
               <Text style={{ color: NEON, fontSize: 12, fontWeight: '800', letterSpacing: 2, textTransform: 'uppercase', textDecorationLine: 'underline' }}>Admin</Text>
             </TouchableOpacity>
             <View style={s.heroStats}>
-              <View><Text style={s.statValue}>{totalProducts || '10'}+</Text><Text style={s.statLabel}>Peças exclusivas</Text></View>
-              <View><Text style={s.statValue}>{categories.length || '5'}</Text><Text style={s.statLabel}>Categorias</Text></View>
-              <View><Text style={s.statValue}>100%</Text><Text style={s.statLabel}>Estilo próprio</Text></View>
+              <View><Text style={s.statValue}>{totalProducts || '10'}+</Text><Text style={s.statLabel}>{text('home.heroStat1Label')}</Text></View>
+              <View><Text style={s.statValue}>{categories.length || '5'}</Text><Text style={s.statLabel}>{text('home.heroStat2Label')}</Text></View>
+              <View><Text style={s.statValue}>100%</Text><Text style={s.statLabel}>{text('home.heroStat3Label')}</Text></View>
             </View>
           </View>
         </View>
       </View>
     ),
-    banner: <DropExclusivoBanner cfg={config} navigate={navigate} sc={sc} />,
+    banner: <DropExclusivoBanner cfg={cfgHome} navigate={irPara} sc={sc} />,
     categorias: (
       <View key="categorias" style={{ width: '100%' }}>
         {error ? <View style={[s.container, { paddingVertical: 20 }]}><EmptyView title="Erro ao carregar" text={error} /></View> : null}
@@ -406,7 +409,7 @@ export function Home() {
     marcas: (
       <View key="marcas" style={[s.container, s.section]}><View nativeID="hs-vitrine-marcas"><MarcasSection /></View></View>
     ),
-    original: <OriginalIdentidadeBanner cfg={config} navigate={navigate} />,
+    original: <OriginalIdentidadeBanner cfg={cfgHome} navigate={irPara} />,
     hypefind: features.hypeFind === false ? <View key="hypefind" /> : (
       <View key="hypefind" style={{ backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: C.line }}>
         <View style={[s.container, s.section]}>
@@ -422,7 +425,10 @@ export function Home() {
               ))}
             </View>
             <View style={{ marginTop: 22 }}>
-              <Button title={sc('hypefind','ctaLabel','Abrir HYPE FIND')} onPress={() => navigate(sc('hypefind','ctaTo', user ? '/hype-find' : `/login?redirect=${encodeURIComponent('/hype-find')}`))} />
+              <Button title={sc('hypefind','ctaLabel', text('hypeFind.ctaLabel'))} onPress={() => {
+                const destino = sc('hypefind','ctaTo', text('hypeFind.ctaTo'));
+                irPara(user ? destino : `/login?redirect=${encodeURIComponent(destino)}`);
+              }} />
             </View>
           </View>
         </View>
@@ -432,7 +438,7 @@ export function Home() {
       <View key="destaques" style={[s.container, s.section]}>
         <SectionHead eyebrow={sc('destaques','eyebrow', text('home.destaquesEyebrow'))} title={sc('destaques','title', text('home.destaquesTitle'))} text={sc('destaques','text', text('home.destaquesText'))} />
         {loading ? <LoadingView /> : featured.length === 0 ? (
-          <EmptyView title="Em breve" text="Novos destaques chegando à loja." />
+          <EmptyView title={sc('destaques','emptyTitle', text('home.destaquesEmptyTitle'))} text={sc('destaques','emptyText', text('home.destaquesEmptyText'))} />
         ) : (
           <View style={s.productGrid}>
             {featured.map((product) => (
