@@ -411,7 +411,7 @@ export function Home() {
       <View key="hypefind" style={{ backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: C.line }}>
         <View style={[s.container, s.section]}>
           <View style={{ borderWidth: 1, borderColor: 'rgba(34,211,238,0.35)', backgroundColor: 'rgba(34,211,238,0.06)', borderRadius: 20, paddingVertical: 28, paddingHorizontal: 30 }}>
-            <Text style={s.eyebrow}>{sc('hypefind','eyebrow', text('hypeFind.eyebrow'))}</Text>
+            <Text style={[s.eyebrow, { color: '#93C5FD' }]}>{sc('hypefind','eyebrow', text('hypeFind.eyebrow'))}</Text>
             <Text style={[s.sectionTitle, { fontSize: 32 }]}>{sc('hypefind','title', text('hypeFind.titulo'))}</Text>
             <Text style={[s.sectionText, { marginTop: 10, maxWidth: 760 }]}>{sc('hypefind','text', text('hypeFind.texto'))}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 18 }}>
