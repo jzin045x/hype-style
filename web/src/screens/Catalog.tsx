@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSearchParams } from 'react-router-dom';
 import { api, type Brand, type Category, type Product } from '../api';
+import { coresDisponiveis } from '../catalogFilters';
 import { EmptyView, LoadingView, ProductCard } from '../components';
 import { C, s } from '../theme';
 
@@ -48,6 +49,7 @@ export function Catalog({ mode }: { mode?: 'novidades' | 'vestuario' | 'acessori
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [cores, setCores] = useState<string[]>(CORES);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchInput, setSearchInput] = useState(search);
@@ -56,6 +58,10 @@ export function Catalog({ mode }: { mode?: 'novidades' | 'vestuario' | 'acessori
   useEffect(() => {
     api.categories().then(setCategories).catch(() => undefined);
     api.brands().then(setBrands).catch(() => undefined);
+    api.products().then((catalogo) => {
+      const reais = coresDisponiveis(catalogo);
+      if (reais.length) setCores(reais);
+    }).catch(() => undefined);
   }, []);
 
   const categoriasOrdenadas = useMemo(() => {
@@ -156,7 +162,7 @@ export function Catalog({ mode }: { mode?: 'novidades' | 'vestuario' | 'acessori
           <Text style={[s.label, { marginTop: 22, marginBottom: 10 }]}>Tamanho</Text>
           <Chips opcoes={TAMANHOS} atual={size} onSelect={(v) => updateParam('tamanho', v)} />
           <Text style={[s.label, { marginTop: 10, marginBottom: 10 }]}>Cor</Text>
-          <Chips opcoes={CORES} atual={color} onSelect={(v) => updateParam('cor', v)} />
+          <Chips opcoes={cores} atual={color} onSelect={(v) => updateParam('cor', v)} />
         </View>
 
         <View style={{ flex: 1, minWidth: 0 }}>
