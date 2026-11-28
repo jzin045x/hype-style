@@ -49,7 +49,7 @@ export function AboutScreen() {
       <Text style={[s.pageText, { maxWidth: 1120, lineHeight: 26, marginTop: 12, fontSize: 16 }]}>
         {text('sobre.texto')}
       </Text>
-      <View style={[s.banner, { marginTop: 30 }]}>
+      <View nativeID="hs-sobre-banner" style={[s.banner, { marginTop: 30 }]}>
         <View>
           <Text style={[s.sectionTitle, { fontSize: 28 }]}>Fale com a gente</Text>
           <Text style={[s.sectionText, { marginTop: 10 }]}>{text('sobre.contatoTexto')}</Text>

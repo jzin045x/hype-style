@@ -456,7 +456,7 @@ export function CheckoutScreen() {
     : etapa === 'pagamento' ? 'Pagamento' : 'Confirmação do pedido';
 
   return (
-    <View style={[s.container, ck.pagina, { paddingTop: 46, paddingBottom: 70 }]}>
+    <View nativeID="hs-checkout-page" style={[s.container, ck.pagina, { paddingTop: 46, paddingBottom: 70 }]}>
       <View style={ck.cabecalho}>
         <Text style={s.eyebrow}>HYPE STYLE / Checkout</Text>
         <Text style={ck.titulo}>Finalizar pedido</Text>

@@ -163,7 +163,7 @@ export function ProductImage({ uri, style }: { uri: string; style?: StyleProp<an
 export function ProductCard({ product, hideName, hideBadge, showBrand }: { product: Product; hideName?: boolean; hideBadge?: boolean; showBrand?: boolean }) {
   const navigate = useNavigate();
   return (
-    <TouchableOpacity activeOpacity={0.85} onPress={() => navigate(`/produto/${product.slug}`)} style={s.productCard}>
+    <TouchableOpacity nativeID="hs-product-card" activeOpacity={0.85} onPress={() => navigate(`/produto/${product.slug}`)} style={s.productCard}>
       <ProductImage uri={imageUrl(product.image_url)} style={s.productImage} />
       {product.badge && !hideBadge ? (
         <View style={s.badge}>

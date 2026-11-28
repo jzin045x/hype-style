@@ -793,12 +793,12 @@ export function AdminScreen() {
   ];
 
   return (
-    <View style={[s.container, { paddingTop: 50, paddingBottom: 60 }]}>
+    <View nativeID="hs-admin-page" style={[s.container, { paddingTop: 50, paddingBottom: 60 }]}>
       <Text style={s.eyebrow}>HYPE STYLE / Administração</Text>
       <Text style={s.pageTitle}>Painel admin</Text>
       <Text style={s.pageText}>Gerencie produtos, pedidos, clientes e o estoque da loja.</Text>
 
-      <View style={[s.tabs, { marginTop: 24 }]}>
+      <View nativeID="hs-admin-tabs" style={[s.tabs, { marginTop: 24 }]}>
         {tabs.map((item) => (
           <TouchableOpacity key={item.id} onPress={() => setTab(item.id)} style={[s.tab, tab === item.id && s.tabActive]}>
             <Text style={[s.tabText, tab === item.id && s.tabTextActive]}>{item.label}</Text>

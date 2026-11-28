@@ -51,6 +51,7 @@ export function Catalog({ mode }: { mode?: 'novidades' | 'vestuario' | 'acessori
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchInput, setSearchInput] = useState(search);
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
 
   useEffect(() => {
     api.categories().then(setCategories).catch(() => undefined);
@@ -115,14 +116,25 @@ export function Catalog({ mode }: { mode?: 'novidades' | 'vestuario' | 'acessori
 
   return (
     <View>
-      <View style={[s.container, s.pageHead]}>
+      <View nativeID="hs-catalogo-head" style={[s.container, s.pageHead]}>
         <Text style={s.eyebrow}>HYPE STYLE / Coleção</Text>
         <Text style={s.pageTitle}>{title}</Text>
         <Text style={s.pageText}>{mode && TITULOS[mode] ? TITULOS[mode].descricao : `${products.length} produto(s) disponível(is)`}</Text>
       </View>
 
-      <View style={[s.container, s.catalogLayout]}>
-        <View style={s.filters}>
+      <View nativeID="hs-catalogo-layout" style={[s.container, s.catalogLayout]}>
+        <TouchableOpacity
+          nativeID="hs-filtros-toggle"
+          accessibilityRole="button"
+          accessibilityLabel={filtrosAbertos ? 'Ocultar filtros' : 'Abrir filtros'}
+          onPress={() => setFiltrosAbertos((aberto) => !aberto)}
+        >
+          <Text style={{ color: C.blueLight, fontSize: 13, fontWeight: '800', letterSpacing: 1 }}>
+            {filtrosAbertos ? 'OCULTAR FILTROS' : 'FILTRAR'}
+          </Text>
+        </TouchableOpacity>
+
+        <View nativeID="hs-filtros" {...({ dataSet: { aberta: filtrosAbertos ? '1' : '0' } } as any)} style={s.filters}>
           <Text style={[s.label, { marginBottom: 12 }]}>Categorias</Text>
           <TouchableOpacity onPress={() => updateParam('categoria', '')}>
             <Text style={[s.filterLink, !category && s.filterLinkActive]}>Todas</Text>
@@ -148,7 +160,7 @@ export function Catalog({ mode }: { mode?: 'novidades' | 'vestuario' | 'acessori
         </View>
 
         <View style={{ flex: 1, minWidth: 0 }}>
-          <View style={s.toolbar}>
+          <View nativeID="hs-catalogo-toolbar" style={s.toolbar}>
             <View style={s.searchBox}>
               <Text style={{ color: C.muted }}>⌕</Text>
               <TextInput
@@ -190,7 +202,7 @@ export function Catalog({ mode }: { mode?: 'novidades' | 'vestuario' | 'acessori
           {loading ? <LoadingView label="Carregando produtos..." /> : products.length === 0 ? (
             <EmptyView title="Nenhum produto encontrado" text="Tente outra busca ou categoria." />
           ) : (
-            <View style={s.productGrid}>
+            <View nativeID="hs-product-grid" style={s.productGrid}>
               {products.map((product) => <ProductCard key={product.id} product={product} />)}
             </View>
           )}

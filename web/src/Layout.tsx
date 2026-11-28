@@ -22,6 +22,7 @@ function Header() {
   const headerCfg: any = (config as any).header ?? {};
   const [busca, setBusca] = useState('');
   const [favoritos, setFavoritos] = useState(0);
+  const [menuAberto, setMenuAberto] = useState(false);
   const path = location.pathname;
 
   useEffect(() => {
@@ -71,7 +72,7 @@ function Header() {
           <ThemedLogo size={Number(appearance.headerLogoHeight) > 0 ? Number(appearance.headerLogoHeight) : 46} />
         </TouchableOpacity>
 
-        <View style={s.nav}>
+        <View nativeID="hs-nav-wrap" style={s.nav}>
           {links.map((link) => (
             <AppLink key={link.to} to={link.to} active={link.active}>{link.label}</AppLink>
           ))}
@@ -92,7 +93,18 @@ function Header() {
           </TouchableOpacity>
         </View>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end', flex: 1 }}>
+        <View
+          nativeID="hs-acoes-header"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end', flex: 1 }}
+        >
+          <TouchableOpacity
+            nativeID="hs-menu-toggle"
+            accessibilityRole="button"
+            accessibilityLabel={menuAberto ? 'Fechar menu' : 'Abrir menu'}
+            onPress={() => setMenuAberto((aberto) => !aberto)}
+          >
+            <Text style={{ color: C.white, fontSize: 18, fontWeight: '800' }}>{menuAberto ? '✕' : '☰'}</Text>
+          </TouchableOpacity>
           {headerCfg.showSearch === false ? null : (
             <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.line, borderRadius: 10, backgroundColor: C.surface, paddingHorizontal: 10 }}>
               <TextInput
@@ -138,6 +150,19 @@ function Header() {
           )}
         </View>
       </View>
+
+      {menuAberto ? (
+        <View nativeID="hs-menu-mobile" style={{ flexDirection: 'column', gap: 2, paddingHorizontal: 20, paddingBottom: 12 }}>
+          {links.map((link) => (
+            <TouchableOpacity key={link.to} onPress={() => { setMenuAberto(false); navigate(link.to); }} style={{ paddingVertical: 12 }}>
+              <Text style={{ color: link.active ? C.blueLight : C.muted, fontSize: 14, fontWeight: '800', textTransform: 'uppercase' }}>{link.label}</Text>
+            </TouchableOpacity>
+          ))}
+          <TouchableOpacity onPress={() => { setMenuAberto(false); navigate(isAdmin ? '/admin' : '/admin-login'); }} style={{ paddingVertical: 12 }}>
+            <Text style={{ color: C.blueLight, fontSize: 14, fontWeight: '800', textTransform: 'uppercase' }}>Admin</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
     </View>
   );
 }

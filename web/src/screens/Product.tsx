@@ -152,7 +152,7 @@ export function ProductScreen() {
     <View>
       <View style={[s.container, { paddingTop: 40, paddingBottom: 60 }]}>
         <Text style={{ color: C.muted, fontSize: 12, marginBottom: 24 }}>Início / Catálogo / {product.name}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 40 }}>
+        <View nativeID="hs-produto-layout" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 40 }}>
           <View style={{ flex: 1, minWidth: 300 }}>
             <ProductImage uri={imageUrl(activeImage || product.image_url)} style={s.detailImage} />
             {product.images && product.images.length > 0 ? (

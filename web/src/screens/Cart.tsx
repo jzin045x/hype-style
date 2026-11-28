@@ -52,7 +52,7 @@ export function CartScreen() {
       <Text style={s.pageTitle}>Seu carrinho</Text>
       <Text style={s.pageText}>{cart.count} item(ns) selecionado(s)</Text>
 
-      <View style={s.cartLayout}>
+      <View nativeID="hs-cart-layout" style={s.cartLayout}>
         <View style={s.cartList}>
           {cart.items.map((item) => (
             <View key={item.id} style={s.cartItem}>
@@ -79,7 +79,7 @@ export function CartScreen() {
           </TouchableOpacity>
         </View>
 
-        <View style={s.summary}>
+        <View nativeID="hs-cart-summary" style={s.summary}>
           <Text style={s.summaryTitle}>Resumo do pedido</Text>
           <View style={s.summaryLine}><Text style={s.mutedText}>Subtotal</Text><Text style={{ color: C.white }}>{money(cart.total)}</Text></View>
           <View style={s.summaryLine}><Text style={s.mutedText}>Frete</Text><Text style={{ color: '#86EFAC' }}>Grátis</Text></View>
