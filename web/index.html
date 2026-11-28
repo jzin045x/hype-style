@@ -823,7 +823,7 @@
         display: none !important;
       }
 
-      /* ===== Barra superior: todos os itens alinhados na mesma linha ===== */
+      /* ===== Barra superior: desktop permanece em uma única linha ===== */
       #hs-header > div {
         flex-wrap: nowrap !important;
         align-items: center !important;
@@ -848,36 +848,6 @@
         align-items: center !important;
       }
       #hs-header a { white-space: nowrap !important; }
-
-      @media (max-width: 620px) {
-        #hs-header > div {
-          flex-wrap: wrap !important;
-          overflow: visible !important;
-          row-gap: 8px !important;
-        }
-        #hs-header > div > div:nth-child(2) {
-          order: 3 !important;
-          width: 100% !important;
-          height: auto !important;
-          flex-wrap: nowrap !important;
-          overflow-x: auto !important;
-          overflow-y: hidden !important;
-          padding-bottom: 6px;
-          scrollbar-width: thin;
-          scrollbar-color: var(--hs-accent, #2563EB) transparent;
-        }
-        #hs-header > div > div:nth-child(2)::-webkit-scrollbar { height: 4px; }
-        #hs-header > div > div:nth-child(2)::-webkit-scrollbar-thumb {
-          background: var(--hs-accent, #2563EB); border-radius: 99px;
-        }
-        #hs-header > div > div:nth-child(3) {
-          order: 2 !important;
-          flex: 1 1 auto !important;
-          flex-wrap: wrap !important;
-          justify-content: flex-end !important;
-        }
-        #hs-header input { width: 110px !important; }
-      }
 
       /* Menu de temas: nenhum realce claro (hover/foco/toque/seleção/scrollbar). */
       #hs-tema-menu,
@@ -941,19 +911,58 @@
       @media (max-width: 620px) {
         #hs-menu-toggle,
         #hs-filtros-toggle { display: inline-flex !important; align-items: center !important; min-height: 44px !important; }
-        #hs-nav-wrap { display: none !important; }
-        #hs-menu-mobile {
+
+        /* Header mobile: linha 1 = logo + ações; linha 2 = busca; nav vira gaveta. */
+        #hs-header > div {
+          display: grid !important;
+          grid-template-columns: auto minmax(0, 1fr) !important;
+          grid-template-areas: "logo acoes" !important;
+          align-items: center !important;
+          gap: 8px 10px !important;
+          padding-top: 8px !important;
+          padding-bottom: 8px !important;
+          height: auto !important;
+          overflow: visible !important;
+        }
+        #hs-header > div > :nth-child(1) { grid-area: logo !important; }
+        #hs-header > div > #hs-nav-wrap { grid-area: nav !important; display: none !important; }
+        #hs-header > div > #hs-acoes-header { grid-area: acoes !important; }
+        #hs-header > div > #hs-acoes-header {
+          display: flex !important;
+          flex: 1 1 auto !important;
+          flex-wrap: wrap !important;
+          justify-content: flex-start !important;
+          align-items: center !important;
+          gap: 8px !important;
+          height: auto !important;
+          min-width: 0 !important;
+        }
+        #hs-acoes-header > :nth-child(1) { order: 1 !important; }
+        #hs-acoes-header > :nth-child(2) {
+          order: 4 !important;
+          width: calc(100% - 30px) !important;
+          min-width: 0 !important;
+          flex: 1 1 calc(100% - 30px) !important;
+        }
+        #hs-acoes-header > :nth-child(3) { order: 5 !important; }
+        #hs-acoes-header > :nth-child(5) { order: 2 !important; }
+        #hs-acoes-header > :nth-child(6),
+        #hs-acoes-header > :nth-child(7) { order: 3 !important; }
+        #hs-acoes-header input { width: 100% !important; }
+        #hs-tema-switcher div[dir="auto"] { display: none !important; }
+        #hs-tema-switcher { padding: 6px !important; }
+        #hs-header > #hs-menu-mobile {
           display: flex !important;
           flex-direction: column !important;
           flex-wrap: wrap !important;
-          overflow: visible !important;
+          align-items: stretch !important;
+          justify-content: flex-start !important;
+          gap: 0 !important;
+          padding: 6px 20px 12px !important;
           height: auto !important;
-          padding: 8px 20px 12px !important;
+          overflow: visible !important;
           border-top: 1px solid rgba(255, 255, 255, .08);
         }
-        #hs-acoes-header { flex-wrap: wrap !important; justify-content: flex-start !important; }
-        #hs-acoes-header [class*="r-minWidth-"] { min-width: 0 !important; flex: 1 1 120px !important; }
-        #hs-acoes-header input { width: 100% !important; }
         #hs-filtros[data-aberta="0"] { display: none !important; }
         #hs-filtros[data-aberta="1"] { display: flex !important; }
         #hs-catalogo-toolbar > div { width: 100% !important; min-width: 0 !important; }
