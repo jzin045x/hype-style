@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { Image, Text, TouchableOpacity, View } from 'react-native';
 import { useNavigate } from 'react-router-dom';
-import { api, type Category, type Product } from '../api';
+import { api, type Banner, type Category, type Product } from '../api';
 import { AppLink, Button, EmptyView, LoadingView, ProductCard, SectionHead } from '../components';
 import { useAuth } from '../auth';
 import { useCart } from '../cart';
@@ -314,8 +314,17 @@ export function Home() {
   const cfgHome = useMemo(() => mesclarConteudoEditado(config, texts, assets), [config, texts, assets]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [featured, setFeatured] = useState<Product[]>([]);
+  const [banners, setBanners] = useState<Banner[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    let ativo = true;
+    api.banners('home')
+      .then((lista) => { if (ativo) setBanners(lista); })
+      .catch(() => undefined);
+    return () => { ativo = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -399,7 +408,25 @@ export function Home() {
         </View>
       </View>
     ),
-    banner: <DropExclusivoBanner cfg={cfgHome} navigate={irPara} sc={sc} />,
+    banner: features.promotions === false ? <View key="banner" /> : banners.length ? (
+      <View key="banner" nativeID="hs-banners-publicos">
+        {banners.map((banner) => (
+          <TouchableOpacity
+            key={banner.id}
+            testID={`hs-banner-${banner.id}`}
+            disabled={!banner.linkTo}
+            onPress={() => { if (banner.linkTo && destinoValido(banner.linkTo)) irPara(banner.linkTo); }}
+            style={[s.container, { paddingVertical: 18, gap: 8 }]}
+          >
+            {banner.imageUrl ? (
+              <Image source={{ uri: banner.imageUrl }} style={{ width: '100%', height: 220, borderRadius: 16, resizeMode: 'cover' }} />
+            ) : null}
+            <Text style={s.sectionTitle}>{banner.title}</Text>
+            {banner.subtitle ? <Text style={s.sectionText}>{banner.subtitle}</Text> : null}
+          </TouchableOpacity>
+        ))}
+      </View>
+    ) : <DropExclusivoBanner cfg={cfgHome} navigate={irPara} sc={sc} />,
     categorias: (
       <View key="categorias" style={{ width: '100%' }}>
         {error ? <View style={[s.container, { paddingVertical: 20 }]}><EmptyView title="Erro ao carregar" text={error} /></View> : null}

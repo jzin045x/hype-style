@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Image, type ImageStyle, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { temaParaData, type ThemeName } from './theme-schedule';
 import { useContent } from './content';
+import { posicaoLogo } from './adminHelpers';
 import { C, s } from './theme';
 
 export type { ThemeName } from './theme-schedule';
@@ -383,15 +384,20 @@ function logoDoTema(theme: ThemeName, personalizada: string): string {
   return personalizada || themeLogo(theme);
 }
 
-export function ThemedLogo({ size = 46 }: { size?: number }) {
+export function ThemedLogo({ size = 46, posicionavel = false }: { size?: number; posicionavel?: boolean }) {
   const { theme } = useSeasonal();
   const { asset } = useContent();
-  const uri = logoDoTema(theme, asset('logo')?.imageUrl ?? '');
+  const logotipo = asset('logo');
+  const uri = logoDoTema(theme, logotipo?.imageUrl ?? '');
+  const posicao = posicionavel ? posicaoLogo(logotipo) : {};
   return (
-    <View style={seasonalStyles.logoWrap}>
+    <View nativeID={posicionavel ? 'hs-logo' : undefined} style={[seasonalStyles.logoWrap, posicao]}>
       <Image
         source={{ uri }}
-        style={[seasonalStyles.logoImage, { width: size, height: size } as ImageStyle]}
+        style={[seasonalStyles.logoImage, {
+          width: posicao.width ? '100%' : size,
+          height: posicao.width ? undefined : size,
+        } as ImageStyle]}
         accessibilityLabel="Logotipo HYPE STYLE"
       />
     </View>

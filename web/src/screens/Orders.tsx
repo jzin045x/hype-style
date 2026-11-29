@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { api, money, type OrderDetail, type OrderSummary } from '../api';
 import { Button, EmptyView, LoadingView, StatusPill } from '../components';
 import { useAuth } from '../auth';
+import { useSiteConfig } from '../site-config';
 import { C, s } from '../theme';
 
 function dateBR(value: string): string {
@@ -137,6 +138,7 @@ export function OrdersScreen() {
 export function OrderDetailScreen() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
+  const { config } = useSiteConfig();
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -167,6 +169,16 @@ export function OrderDetailScreen() {
         <StatusPill status={order.status} />
       </View>
       <Text style={s.pageText}>Realizado em {dateBR(order.created_at)}</Text>
+      {config.features?.tracking !== false ? (
+        <View nativeID="hs-rastreamento" style={[s.card, { padding: 16, marginTop: 16, gap: 8 }]}>
+          <Text style={s.summaryTitle}>Rastreamento</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Text style={s.mutedText}>Situação atual:</Text>
+            <StatusPill status={order.status} />
+          </View>
+          <Text style={s.mutedText}>Registrado em {dateBR(order.created_at)}</Text>
+        </View>
+      ) : null}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20, marginTop: 24, alignItems: 'flex-start' }}>
         <View style={[s.card, { padding: 24, flex: 1, minWidth: 280 }]}>

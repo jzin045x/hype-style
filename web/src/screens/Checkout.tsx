@@ -6,6 +6,7 @@ import { Button, EmptyView } from '../components';
 import { useAuth } from '../auth';
 import { useCart } from '../cart';
 import { useToast } from '../toast';
+import { useSiteConfig } from '../site-config';
 import { s } from '../theme';
 import { CouponCards } from '../checkout/CouponCards';
 import { ConfirmationStep } from '../checkout/ConfirmationStep';
@@ -67,6 +68,8 @@ export function CheckoutScreen() {
   const { user, refreshUser } = useAuth();
   const { cart, refresh } = useCart();
   const { show } = useToast();
+  const { config } = useSiteConfig();
+  const cuponsAtivos = config.features?.coupons !== false;
   const [etapa, setEtapa] = useState<Step>('entrega');
   const [anuncio, setAnuncio] = useState('');
   const [form, setForm] = useState<CheckoutForm>({
@@ -108,6 +111,10 @@ export function CheckoutScreen() {
   const idempotencia = useRef<{ assinatura: string; chave: string }>({ assinatura: '', chave: '' });
 
   useEffect(() => {
+    if (!cuponsAtivos) {
+      setCarregandoCupons(false);
+      return;
+    }
     let ativo = true;
     api.coupons()
       .then((lista) => { if (ativo) setCupons(lista.map(paraCupom)); })
@@ -121,7 +128,7 @@ export function CheckoutScreen() {
       })
       .catch(() => undefined);
     return () => { ativo = false; };
-  }, []);
+  }, [cuponsAtivos]);
 
   useEffect(() => {
     const nomes: Record<Step, string> = {
@@ -241,9 +248,9 @@ export function CheckoutScreen() {
     subtotal: Number(item.subtotal ?? item.price * item.quantity),
   }));
   // O desconto de doador só vale quando a carteirinha e o anexo estão completos.
-  const doadorDadosCompletos = isDonor && usarDoador && donorCard.trim().length >= 4 && Boolean(donorProof);
+  const doadorDadosCompletos = cuponsAtivos && isDonor && usarDoador && donorCard.trim().length >= 4 && Boolean(donorProof);
   const codigo = coupon.trim().toUpperCase();
-  const cupomEscolhido = cupons.find((item) => item.code === codigo);
+  const cupomEscolhido = cuponsAtivos ? cupons.find((item) => item.code === codigo) : undefined;
   const descontoInfo = calcularDesconto({
     subtotal: subtotalCheckout, itens, cupom: cupomEscolhido, usarDoador: doadorDadosCompletos,
   });
@@ -508,9 +515,10 @@ export function CheckoutScreen() {
                   onParcela={aoParcelar}
                   total={total}
                 />
-                <View style={{ marginTop: 20 }}>
-                  <CouponCards
-                    cupons={cupons} codigo={codigo} onCodigo={setCoupon}
+                {cuponsAtivos ? (
+                  <View style={{ marginTop: 20 }}>
+                    <CouponCards
+                      cupons={cupons} codigo={codigo} onCodigo={setCoupon}
                     onAplicar={aplicarCupom} onRemover={() => { setCoupon(''); setErroCupom(''); setPendenteDoador(false); }}
                     onUsar={aplicarCodigo}
                     carregando={carregandoCupons} erroCupom={erroCupom}
@@ -524,9 +532,10 @@ export function CheckoutScreen() {
                     onDonorProof={(proof, nome) => { setDonorProof(proof); setDonorProofName(nome); setErroDonorProof(''); }}
                     onDonorProofError={(mensagem) => { setDonorProof(''); setDonorProofName(''); setErroDonorProof(mensagem); }}
                     onDonorProofRemover={() => { setDonorProof(''); setDonorProofName(''); setErroDonorProof(''); }}
-                    erroDonorProof={erroDonorProof}
-                  />
-                </View>
+                      erroDonorProof={erroDonorProof}
+                    />
+                  </View>
+                ) : null}
                 <View style={{ marginTop: 14 }}>
                   <TouchableVoltar onVoltar={() => irPara('entrega')} />
                 </View>

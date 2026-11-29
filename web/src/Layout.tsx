@@ -69,7 +69,7 @@ function Header() {
     <View nativeID="hs-header" style={[s.header, { zIndex: 100 }]}>
       <View style={[s.container, s.headerInner]}>
         <TouchableOpacity onPress={() => navigate('/')} activeOpacity={0.8}>
-          <ThemedLogo size={Number(appearance.headerLogoHeight) > 0 ? Number(appearance.headerLogoHeight) : 46} />
+          <ThemedLogo posicionavel size={Number(appearance.headerLogoHeight) > 0 ? Number(appearance.headerLogoHeight) : 46} />
         </TouchableOpacity>
 
         <View nativeID="hs-nav-wrap" style={s.nav}>
@@ -251,6 +251,7 @@ function Footer() {
             {store.email ? <Text style={s.footerCenteredLink}>{String(store.email)}</Text> : null}
             {store.phone || store.whatsapp ? <Text style={s.footerCenteredLink}>{String(store.phone || store.whatsapp)}</Text> : null}
             {store.city || store.address ? <Text style={s.footerCenteredLink}>{String([store.address, store.city].filter(Boolean).join(' - '))}</Text> : null}
+            {store.cnpj ? <Text style={s.footerCenteredLink}>CNPJ {String(store.cnpj)}</Text> : null}
             <AppLink to="/nossa-equipe"><Text style={s.footerCenteredLink}>TCC — Loja virtual completa</Text></AppLink>
             <Text style={s.footerCenteredLink}>React Native Web + TypeScript</Text>
             <Text style={s.footerCenteredLink}>Node.js + MySQL</Text>
