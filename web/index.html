@@ -895,13 +895,21 @@
         #hs-admin-tabs { flex-wrap: wrap !important; }
         #hs-admin-page [class*="r-minWidth-"],
         #hs-checkout-page [class*="r-minWidth-"],
-        #hs-footer [class*="r-minWidth-"] { min-width: 0 !important; }
+        #hs-footer [class*="r-minWidth-"],
+        #hs-admin-page .r-11v9fek, #hs-admin-page .r-ek4qxl, #hs-admin-page .r-1to9yos,
+        #hs-checkout-page .r-11v9fek, #hs-checkout-page .r-ek4qxl, #hs-checkout-page .r-1to9yos,
+        #hs-footer .r-11v9fek, #hs-footer .r-ek4qxl, #hs-footer .r-1to9yos,
+        #conteudo-principal .r-11v9fek, #conteudo-principal .r-ek4qxl, #conteudo-principal .r-1to9yos { min-width: 0 !important; }
         #hs-admin-page [class*="r-flexDirection-18u37iz"],
-        #hs-checkout-page [class*="r-flexDirection-18u37iz"] { flex-wrap: wrap !important; }
+        #hs-checkout-page [class*="r-flexDirection-18u37iz"],
+        #hs-admin-page .r-18u37iz, #hs-checkout-page .r-18u37iz { flex-wrap: wrap !important; }
         #conteudo-principal [class*="r-fontSize-fcp3v"],
         #conteudo-principal [class*="r-fontSize-14ijz5o"],
         #conteudo-principal [class*="r-fontSize-s67bdx"],
-        #conteudo-principal [class*="r-fontSize-nyc15k"] {
+        #conteudo-principal [class*="r-fontSize-nyc15k"],
+        #conteudo-principal .r-fcp3v, #conteudo-principal .r-14ijz5o,
+        #conteudo-principal .r-s67bdx, #conteudo-principal .r-nyc15k,
+        #conteudo-principal .r-yve1uy {
           font-size: clamp(28px, 6vw, 38px) !important;
           line-height: 1.1 !important;
           letter-spacing: -.5px !important;
@@ -938,7 +946,7 @@
           min-width: 0 !important;
         }
         /* Login/profile ficam na gaveta: no header virariam alvos de 17-31px. */
-        #hs-acoes-header > :nth-child(5) { display: none !important; }
+        #hs-acoes-header > :nth-child(5), #hs-header-login, #hs-header-user { display: none !important; }
         #hs-menu-mobile > div { min-height: 44px !important; }
         #hs-acoes-header > :nth-child(1) { order: 1 !important; }
         #hs-acoes-header > :nth-child(2) {

@@ -101,7 +101,7 @@ function DropExclusivoBanner({ cfg, navigate, sc }: { cfg: any; navigate: (to: s
         <Text style={{ color: neon, fontSize: 12, fontWeight: '800', letterSpacing: 3, textTransform: 'uppercase' }}>{eyebrow}</Text>
         <View style={{ height: 1, width: 42, backgroundColor: 'rgba(255,255,255,0.55)' }} />
       </View>
-      <Text style={{ fontSize: 54, lineHeight: 58, fontWeight: '900', letterSpacing: -1, color: '#FFFFFF', textAlign: textAlign as any }}>
+      <Text style={{ fontSize: 'clamp(32px, 8vw, 54px)' as any, lineHeight: '1.05' as any, fontWeight: '900', letterSpacing: -1, color: '#FFFFFF', textAlign: textAlign as any }}>
         {title}{title && highlight ? ' ' : ''}
         {highlight ? <Text style={{ color: neon }}>{highlight}</Text> : null}
       </Text>

@@ -795,6 +795,7 @@ export const api = {
   adminUpdateProduct: (id: number, data: ProductInput) => request<{ ok: boolean }>(`/admin/products/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   adminDeleteProduct: (id: number) => request<{ ok: boolean }>(`/admin/products/${id}`, { method: 'DELETE' }),
   adminOrders: () => request<Array<OrderSummary & { customer: string; item_types: number }>>('/admin/orders'),
+  adminOrder: (id: number) => request<OrderDetail & { customer: string; account_name?: string; account_email?: string; item_types?: number }>('/admin/orders/' + id),
   adminOrderStatus: (id: number, status: string) => request<{ ok: boolean }>(`/admin/orders/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
   adminUsers: () => request<AdminUser[]>('/admin/users'),
   adminUserRole: (id: number, role: 'customer' | 'admin') => request<{ ok: boolean }>(`/admin/users/${id}/role`, { method: 'PATCH', body: JSON.stringify({ role }) }),

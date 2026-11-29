@@ -106,9 +106,9 @@ function Header() {
             <Text style={{ color: C.white, fontSize: 18, fontWeight: '800' }}>{menuAberto ? '✕' : '☰'}</Text>
           </TouchableOpacity>
           {headerCfg.showSearch === false ? null : (
-            <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.line, borderRadius: 10, backgroundColor: C.surface, paddingHorizontal: 10 }}>
+            <View nativeID="hs-header-search" style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.line, borderRadius: 10, backgroundColor: C.surface, paddingHorizontal: 10, flex: 1, minWidth: 0, maxWidth: 220 }}>
               <TextInput
-                style={{ backgroundColor: 'transparent', color: C.white, paddingVertical: 8, paddingHorizontal: 4, width: 150, fontSize: 13, outlineStyle: 'none' } as any}
+                style={{ backgroundColor: 'transparent', color: C.white, paddingVertical: 8, paddingHorizontal: 4, flex: 1, minWidth: 0, width: '100%', fontSize: 13, outlineStyle: 'none' } as any}
                 placeholder="Pesquisar..."
                 placeholderTextColor={C.muted}
                 value={busca}
@@ -117,10 +117,10 @@ function Header() {
               />
             </View>
           )}
-          {headerCfg.showThemeSwitcher === false ? null : <ThemeSwitcher />}
-          {headerCfg.showAccessibility === false ? null : <AcessibilidadeSwitcher />}
+          {headerCfg.showThemeSwitcher === false ? null : <View nativeID="hs-header-theme"><ThemeSwitcher /></View>}
+          {headerCfg.showAccessibility === false ? null : <View nativeID="hs-header-a11y"><AcessibilidadeSwitcher /></View>}
           {features.login === false ? null : user ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View nativeID="hs-header-user" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <TouchableOpacity onPress={() => navigate('/perfil')}>
                 <Text style={s.userName}>Olá, {user.name.split(' ')[0]}</Text>
               </TouchableOpacity>
@@ -129,7 +129,7 @@ function Header() {
               </TouchableOpacity>
             </View>
           ) : (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View nativeID="hs-header-login" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <AppLink to="/login"><Text style={{ color: C.muted, fontSize: 13, fontWeight: '700' }}>Entrar</Text></AppLink>
               <TouchableOpacity onPress={() => navigate('/cadastro')}>
                 <View style={[s.btn, s.btnSm]}><Text style={[s.btnText, s.btnSmText]}>Cadastrar</Text></View>
@@ -137,13 +137,13 @@ function Header() {
             </View>
           )}
           {features.wishlist === false ? null : (
-            <TouchableOpacity style={s.cartLink} onPress={() => navigate('/favoritos')} accessibilityLabel="Favoritos">
+            <TouchableOpacity nativeID="hs-header-wishlist" style={s.cartLink} onPress={() => navigate('/favoritos')} accessibilityLabel="Favoritos">
               <Text style={{ color: C.white, fontSize: 20 }}>♡</Text>
               {favoritos > 0 ? <View style={s.cartBadge}><Text style={s.cartBadgeText}>{favoritos}</Text></View> : null}
             </TouchableOpacity>
           )}
           {features.cart === false ? null : (
-            <TouchableOpacity style={s.cartLink} onPress={() => navigate('/carrinho')} accessibilityLabel="Carrinho">
+            <TouchableOpacity nativeID="hs-header-cart" style={s.cartLink} onPress={() => navigate('/carrinho')} accessibilityLabel="Carrinho">
               <Text style={{ color: C.white, fontSize: 20 }}>🛒</Text>
               {cart.count > 0 ? <View style={s.cartBadge}><Text style={s.cartBadgeText}>{cart.count}</Text></View> : null}
             </TouchableOpacity>

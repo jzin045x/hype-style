@@ -405,11 +405,11 @@ export function ThemedLogo({ size = 46, posicionavel = false }: { size?: number;
 }
 
 export function ThemedWolf({ width = 240, height = 240 }: { width?: number | string; height?: number | string }) {
-  const { theme } = useSeasonal();
-  const { asset } = useContent();
+  useSeasonal();
+  useContent();
   const uri = '/logos/hype-wolf-foto.png';
   return (
-    <View style={{ width, height, alignItems: 'center', justifyContent: 'center' } as any}>
+    <View style={{ width: '100%', maxWidth: width, aspectRatio: 1, maxHeight: height, alignItems: 'center', justifyContent: 'center' } as any}>
       <Image
         source={{ uri }}
         style={{ width: '100%', height: '100%', resizeMode: 'contain' } as ImageStyle}

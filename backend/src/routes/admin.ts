@@ -223,8 +223,8 @@ adminRouter.delete('/products/:id', async (req, res) => {
 
 adminRouter.get('/orders', async (_req, res) => {
   try {
-    // Lista administrativa: só colunas necessárias à tabela. Nunca devolver
-    // donor_proof/donor_card, endereço ou e-mail do cliente nesta rota.
+    // Lista administrativa: s? colunas necess?rias ? tabela. Nunca devolver
+    // donor_proof/donor_card, endere?o ou e-mail do cliente nesta rota.
     const orders = await query(`
       SELECT o.id, o.total, o.discount, o.coupon, o.status, o.payment_method,
              o.created_at, u.name AS customer, COUNT(oi.id) AS item_types
@@ -235,7 +235,37 @@ adminRouter.get('/orders', async (_req, res) => {
     res.json(orders);
   } catch (error) {
     console.error('Erro ao listar pedidos:', error);
-    res.status(500).json({ error: 'Não foi possível carregar os pedidos.' });
+    res.status(500).json({ error: 'N?o foi poss?vel carregar os pedidos.' });
+  }
+});
+
+adminRouter.get('/orders/:id', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) { res.status(400).json({ error: 'Pedido inv?lido.' }); return; }
+    const rows = await query<any[]>(`
+      SELECT o.id, o.user_id, o.total, o.discount, o.coupon, o.donor_card, o.status, o.payment_method,
+             o.created_at, o.updated_at, o.customer_name, o.customer_email, o.shipping_address,
+             o.shipping_city, o.shipping_zip, u.name AS account_name, u.email AS account_email
+      FROM orders o JOIN users u ON u.id = o.user_id WHERE o.id = :id
+    `, { id });
+    const order = rows[0];
+    if (!order) { res.status(404).json({ error: 'Pedido n?o encontrado.' }); return; }
+    const items = await query<any[]>(`
+      SELECT oi.id, oi.product_id, oi.product_name, oi.unit_price, oi.quantity, oi.size,
+             p.image_url, p.slug
+      FROM order_items oi LEFT JOIN products p ON p.id = oi.product_id
+      WHERE oi.order_id = :id ORDER BY oi.id ASC
+    `, { id });
+    res.json({
+      ...order,
+      total: Number(order.total), discount: Number(order.discount ?? 0),
+      donor_card: Boolean(order.donor_card),
+      items: items.map((i: any) => ({ ...i, unit_price: Number(i.unit_price), quantity: Number(i.quantity) })),
+    });
+  } catch (error) {
+    console.error('Erro ao carregar pedido admin:', error);
+    res.status(500).json({ error: 'N?o foi poss?vel carregar o pedido.' });
   }
 });
 

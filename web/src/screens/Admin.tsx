@@ -80,6 +80,10 @@ export function AdminScreen() {
   const [summary, setSummary] = useState<AdminSummary | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [orderDetail, setOrderDetail] = useState<any | null>(null);
+  const [orderLoadingId, setOrderLoadingId] = useState<number | null>(null);
+  const [orderQuery, setOrderQuery] = useState('');
+  const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | 'pending' | 'paid' | 'shipped' | 'delivered' | 'cancelled'>('all');
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [cupons, setCupons] = useState<AdminCoupon[]>([]);
@@ -760,7 +764,11 @@ export function AdminScreen() {
     }
   }
 
-  async function changeStatus(id: number, status: string) {
+  const statusLabel = (st: string) => ({ pending: 'Pendente', paid: 'Pago', shipped: 'Enviado', delivered: 'Entregue', cancelled: 'Cancelado' } as Record<string,string>)[st] || st;
+  const statusColor = (st: string) => ({ pending: '#F59E0B', paid: C.blueLight, shipped: '#A78BFA', delivered: '#86EFAC', cancelled: '#FCA5A5' } as Record<string,string>)[st] || C.muted;
+  const nextStatus = (st: string) => { const seq=['pending','paid','shipped','delivered']; const i=seq.indexOf(st); return i>=0 && i<seq.length-1 ? seq[i+1] : null; };
+  const fmtDate = (v: any) => { const d = new Date(v); return Number.isNaN(d.getTime()) ? String(v||'—') : d.toLocaleString('pt-BR'); };
+    async function changeStatus(id: number, status: string) {
     try {
       await api.adminOrderStatus(id, status);
       show('Status atualizado.');
@@ -2018,40 +2026,78 @@ export function AdminScreen() {
       ) : null}
 
       {!loading && tab === 'pedidos' ? (
-        <View>
-          <ScrollView horizontal>
-            <View style={[s.table, { minWidth: 720 }]}>
-              <View style={s.tableHead}>
-                <Text style={[s.th, { flex: 1 }]}>Pedido</Text>
-                <Text style={[s.th, { flex: 1 }]}>Data</Text>
-                <Text style={[s.th, { flex: 1 }]}>Cliente</Text>
-                <Text style={[s.th, { flex: 1 }]}>Total</Text>
-                <Text style={[s.th, { flex: 1.5 }]}>Status</Text>
+        <View style={{ gap: 18 }}>
+          <Text style={s.pageText}>Atualize status, filtre e veja detalhes do pedido. Cancelar devolve estoque automaticamente e cancelados não podem ser reativados.</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            <View style={{ flex: 1, minWidth: 220 }}><Field label="Buscar" value={orderQuery} onChangeText={setOrderQuery} placeholder="ID, cliente ou status" /></View>
+            <View style={{ minWidth: 180 }}>
+              <Text style={s.label}>Status</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {(['all','pending','paid','shipped','delivered','cancelled'] as const).map((st) => (
+                  <TouchableOpacity key={st} onPress={() => setOrderStatusFilter(st)} style={{ paddingHorizontal: 10, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: orderStatusFilter===st?C.blue:C.line, backgroundColor: orderStatusFilter===st?'rgba(37,99,235,.15)':'transparent' }}>
+                    <Text style={{ color: orderStatusFilter===st?C.blueLight:C.muted, fontSize: 11, fontWeight: '700' }}>{st==='all'?'Todos':statusLabel(st)}</Text>
+                  </TouchableOpacity>
+                ))}
               </View>
-              {orders.map((order) => {
-                const sequence = ['pending', 'paid', 'shipped', 'delivered'];
-                const atual = sequence.indexOf(order.status);
-                const proximo = atual >= 0 && atual < sequence.length - 1 ? sequence[atual + 1] : null;
+            </View>
+          </View>
+          {orderDetail ? (
+            <View style={[s.table, { padding: 18, gap: 10 }]}>
+              <View style={[s.rowBetween, { flexWrap: 'wrap', gap: 10 }]}>
+                <Text style={[s.footerTitle, { marginBottom: 0 }]}>Pedido #{orderDetail.id}</Text>
+                <TouchableOpacity onPress={() => setOrderDetail(null)}><Text style={{ color: C.blueLight, fontSize: 12 }}>Fechar</Text></TouchableOpacity>
+              </View>
+              <Text style={s.mutedText}>Cliente: {String((orderDetail as any).customer_name || orderDetail.customer || '')} {((orderDetail as any).customer_email) ? `• ${(orderDetail as any).customer_email}` : ''}</Text>
+              <Text style={s.mutedText}>Status: {statusLabel(orderDetail.status)} • Pagamento: {String(orderDetail.payment_method || '—')} • Data: {fmtDate(orderDetail.created_at)}</Text>
+              <Text style={s.mutedText}>Endereço: {[(orderDetail as any).shipping_address,(orderDetail as any).shipping_city,(orderDetail as any).shipping_zip].filter(Boolean).join(' • ') || '—'}</Text>
+              <Text style={s.mutedText}>Total: {money(orderDetail.total)} {Number((orderDetail as any).discount||0)>0 ? `• Desconto: ${money(Number((orderDetail as any).discount||0))}` : ''} {orderDetail.coupon ? `• Cupom: ${orderDetail.coupon}` : ''}</Text>
+              <View style={{ gap: 8 }}>
+                {((orderDetail as any).items||[]).map((it:any) => (
+                  <View key={String(it.id)+String(it.product_id)} style={{ flexDirection:'row', justifyContent:'space-between', gap:10, borderBottomWidth:1, borderBottomColor:C.line, paddingVertical:6 }}>
+                    <Text style={{ color:C.white, flex:1 }}>{it.product_name}{it.size ? ` (${it.size})` : ''} x{it.quantity}</Text>
+                    <Text style={{ color:C.muted }}>{money(Number(it.unit_price||0)*Number(it.quantity||0))}</Text>
+                  </View>
+                ))}
+                {((orderDetail as any).items||[]).length===0 ? <Text style={s.mutedText}>Itens não disponíveis neste resumo.</Text> : null}
+              </View>
+            </View>
+          ) : null}
+          <ScrollView horizontal>
+            <View style={[s.table, { minWidth: 760 }]}>
+              <View style={s.tableHead}>
+                <Text style={[s.th, { flex: 0.5 }]}>Pedido</Text>
+                <Text style={[s.th, { flex: 1.2 }]}>Cliente</Text>
+                <Text style={[s.th, { flex: 0.8 }]}>Total</Text>
+                <Text style={[s.th, { flex: 0.8 }]}>Status</Text>
+                <Text style={[s.th, { flex: 1 }]}>Data</Text>
+                <Text style={[s.th, { flex: 1.8 }]}>Ações</Text>
+              </View>
+              {orders.filter((o) => {
+                const q = orderQuery.trim().toLowerCase();
+                const okStatus = orderStatusFilter === 'all' || o.status === orderStatusFilter;
+                const okQ = !q || String(o.id).includes(q) || String(o.customer||'').toLowerCase().includes(q) || String(o.status||'').toLowerCase().includes(q);
+                return okStatus && okQ;
+              }).map((order) => {
+                const next = nextStatus(order.status);
                 return (
                   <View key={order.id} style={s.tableRow}>
-                    <Text style={[s.td, { flex: 1 }]}>#{order.id}</Text>
-                    <Text style={[s.td, { flex: 1 }]}>{String(order.created_at ?? '').slice(0, 10) || '—'}</Text>
-                    <Text style={[s.td, { flex: 1 }]} numberOfLines={1}>{order.customer}</Text>
-                    <Text style={[s.td, { flex: 1 }]}>{money(order.total)}</Text>
-                    <View style={{ flex: 1.5, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-                      <StatusPill status={order.status} />
-                      {proximo ? (
-                        <TouchableOpacity testID={`hs-admin-avancar-${order.id}`} onPress={() => void changeStatus(order.id, proximo)}>
-                          <Text style={{ color: C.blueLight, fontSize: 11 }}>Avançar →</Text>
+                    <Text style={[s.td, { flex: 0.5 }]}>#{order.id}</Text>
+                    <Text style={[s.td, { flex: 1.2 }]} numberOfLines={1}>{order.customer}</Text>
+                    <Text style={[s.td, { flex: 0.8 }]}>{money(order.total)}</Text>
+                    <Text style={[s.td, { flex: 0.8, color: statusColor(order.status) }]}>{statusLabel(order.status)}</Text>
+                    <Text style={[s.td, { flex: 1, color: C.muted, fontSize: 11 }]} numberOfLines={1}>{fmtDate(order.created_at)}</Text>
+                    <View style={{ flex: 1.8, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                      <TouchableOpacity onPress={async () => { try { setOrderLoadingId(order.id); const d = await api.adminOrder(order.id); setOrderDetail(d as any); } catch(e:any){ show(e?.message||'Não foi possível carregar o pedido.',true); } finally { setOrderLoadingId(null); } }} accessibilityRole="button">
+                        <Text style={{ color: C.blueLight, fontSize: 11 }}>{orderLoadingId===order.id?'Carregando...':'Detalhes'}</Text>
+                      </TouchableOpacity>
+                      {next ? (
+                        <TouchableOpacity onPress={() => void changeStatus(order.id, next)} accessibilityRole="button">
+                          <Text style={{ color: C.blueLight, fontSize: 11, fontWeight: '700' }}>Avançar → {statusLabel(next)}</Text>
                         </TouchableOpacity>
                       ) : null}
-                      {order.status !== 'cancelled' ? (
-                        <TouchableOpacity testID={`hs-admin-cancelar-${order.id}`} onPress={() => {
-                          if (window.confirm(`Cancelar o pedido #${order.id}? O estoque será devolvido.`)) {
-                            void changeStatus(order.id, 'cancelled');
-                          }
-                        }}>
-                          <Text style={{ color: '#FCA5A5', fontSize: 11, textDecorationLine: 'underline' }}>Cancelar</Text>
+                      {order.status !== 'cancelled' && order.status !== 'delivered' ? (
+                        <TouchableOpacity onPress={() => { if (window.confirm(`Cancelar pedido #${order.id}? O estoque será devolvido.`)) void changeStatus(order.id, 'cancelled'); }} accessibilityRole="button">
+                          <Text style={{ color: '#FCA5A5', fontSize: 11 }}>Cancelar</Text>
                         </TouchableOpacity>
                       ) : null}
                     </View>
@@ -2061,111 +2107,6 @@ export function AdminScreen() {
             </View>
           </ScrollView>
           {orders.length === 0 ? <EmptyView title="Nenhum pedido" text="Os pedidos realizados aparecerão aqui." /> : null}
-        </View>
-      ) : null}
-
-      {!loading && tab === 'cupons' ? (
-        <View style={{ gap: 18 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-            <Text style={s.pageText}>Cadastre, edite, ative e exclua os cupons da loja. As condições exibidas ao cliente vêm destes campos.</Text>
-            <Button title="Novo cupom" small onPress={abrirNovoCupom} />
-          </View>
-
-          {cupomFormAberto ? (
-            <View style={[s.table, { padding: 18, gap: 12 }]}>
-              <Text style={[s.footerTitle, { marginBottom: 0 }]}>{cupomEditando ? `Editar ${cupomEditando}` : 'Novo cupom'}</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                <View style={{ flex: 1, minWidth: 180 }}><Field label="Código" value={cupomForm.code} onChangeText={(valor) => setCupom('code', valor.toUpperCase())} placeholder="HYPE40" /></View>
-                <View style={{ flex: 1, minWidth: 130 }}><Field label="Percentual (%)" value={cupomForm.percent} onChangeText={(valor) => setCupom('percent', valor)} keyboardType="numeric" placeholder="15" /></View>
-                <View style={{ flex: 1, minWidth: 130 }}><Field label="Valor mínimo (R$)" value={cupomForm.minValue} onChangeText={(valor) => setCupom('minValue', valor)} keyboardType="numeric" /></View>
-                <View style={{ flex: 1, minWidth: 130 }}><Field label="Teto do desconto (R$)" value={cupomForm.maxDiscount} onChangeText={(valor) => setCupom('maxDiscount', valor)} keyboardType="numeric" placeholder="Vazio = sem teto" /></View>
-                <View style={{ flex: 1, minWidth: 140 }}><Field label="Início (AAAA-MM-DD)" value={cupomForm.validFrom} onChangeText={(valor) => setCupom('validFrom', valor)} placeholder="2026-01-01" /></View>
-                <View style={{ flex: 1, minWidth: 140 }}><Field label="Validade (AAAA-MM-DD)" value={cupomForm.validUntil} onChangeText={(valor) => setCupom('validUntil', valor)} placeholder="2026-12-31" /></View>
-                <View style={{ flex: 1, minWidth: 130 }}><Field label="Limite de usos" value={cupomForm.usageLimit} onChangeText={(valor) => setCupom('usageLimit', valor)} keyboardType="numeric" placeholder="Vazio = ilimitado" /></View>
-                <View style={{ flex: 1, minWidth: 180 }}><Field label="IDs dos produtos" value={cupomForm.eligibleProducts} onChangeText={(valor) => setCupom('eligibleProducts', valor)} placeholder="12, 25, 30" /></View>
-                <View style={{ flex: 1, minWidth: 180 }}><Field label="IDs das categorias" value={cupomForm.eligibleCategories} onChangeText={(valor) => setCupom('eligibleCategories', valor)} placeholder="3, 7" /></View>
-                <View style={{ flex: 1, minWidth: 220 }}><Field label="Clientes exclusivos (ID ou e-mail)" value={cupomForm.exclusiveCustomers} onChangeText={(valor) => setCupom('exclusiveCustomers', valor)} placeholder="18, doador@email.com" /></View>
-                <View style={{ flex: 2, minWidth: 260 }}><Field label="Condições exibidas ao cliente" value={cupomForm.conditionsText} onChangeText={(valor) => setCupom('conditionsText', valor)} multiline placeholder="Texto livre, sem condições inventadas" /></View>
-              </View>
-              <View style={{ flexDirection: 'row', gap: 24, flexWrap: 'wrap' }}>
-                <TouchableOpacity testID="hs-cupom-ativo" accessibilityRole="checkbox" accessibilityState={{ checked: cupomForm.active }} onPress={() => setCupom('active', !cupomForm.active)}>
-                  <Text style={{ color: cupomForm.active ? '#86EFAC' : C.muted, fontSize: 13 }}>{cupomForm.active ? '☑ Ativo' : '☐ Inativo'}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity testID="hs-cupom-acumulavel" accessibilityRole="checkbox" accessibilityState={{ checked: cupomForm.stackable }} onPress={() => setCupom('stackable', !cupomForm.stackable)}>
-                  <Text style={{ color: cupomForm.stackable ? '#86EFAC' : C.muted, fontSize: 13 }}>{cupomForm.stackable ? '☑ Acumulável no cadastro' : '☐ Não acumulável no cadastro'}</Text>
-                </TouchableOpacity>
-              </View>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Button title="Salvar cupom" small onPress={() => void salvarCupom()} />
-                <Button title="Cancelar" variant="outline" small onPress={() => setCupomFormAberto(false)} />
-              </View>
-            </View>
-          ) : null}
-
-          <ScrollView horizontal>
-            <View style={[s.table, { minWidth: 820 }]}>
-              <View style={s.tableHead}>
-                <Text style={[s.th, { flex: 1.2 }]}>Código</Text>
-                <Text style={[s.th, { flex: 0.6 }]}>Desconto</Text>
-                <Text style={[s.th, { flex: 0.8 }]}>Mínimo</Text>
-                <Text style={[s.th, { flex: 0.8 }]}>Teto</Text>
-                <Text style={[s.th, { flex: 1.2 }]}>Validade</Text>
-                <Text style={[s.th, { flex: 0.8 }]}>Usos</Text>
-                <Text style={[s.th, { flex: 0.7 }]}>Status</Text>
-                <Text style={[s.th, { flex: 1.5 }]}>Ações</Text>
-              </View>
-              {cupons.map((cupom) => (
-                <View key={cupom.code} style={s.tableRow}>
-                  <Text testID={`hs-cupom-linha-${cupom.code}`} style={[s.td, { flex: 1.2, fontWeight: '800' }]}>{cupom.code}</Text>
-                  <Text style={[s.td, { flex: 0.6 }]}>{cupom.percent}%</Text>
-                  <Text style={[s.td, { flex: 0.8 }]}>{money(Number(cupom.min_value ?? 0))}</Text>
-                  <Text style={[s.td, { flex: 0.8 }]}>{cupom.max_discount === null ? '—' : money(Number(cupom.max_discount))}</Text>
-                  <Text style={[s.td, { flex: 1.2 }]}>{cupom.valid_from || 'início'} → {cupom.valid_until || 'sem fim'}</Text>
-                  <Text style={[s.td, { flex: 0.8 }]}>{cupom.used_count}{cupom.usage_limit ? `/${cupom.usage_limit}` : ''}</Text>
-                  <Text style={[s.td, { flex: 0.7, color: Boolean(cupom.active) ? '#86EFAC' : '#FCA5A5' }]}>{Boolean(cupom.active) ? 'Ativo' : 'Inativo'}</Text>
-                  <View style={{ flex: 1.5, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                    <TouchableOpacity testID={`hs-cupom-editar-${cupom.code}`} onPress={() => abrirEditarCupom(cupom)}><Text style={{ color: C.blueLight, fontSize: 11 }}>Editar</Text></TouchableOpacity>
-                    <TouchableOpacity testID={`hs-cupom-status-${cupom.code}`} onPress={() => void alternarCupom(cupom)}><Text style={{ color: C.blueLight, fontSize: 11 }}>{Boolean(cupom.active) ? 'Desativar' : 'Ativar'}</Text></TouchableOpacity>
-                    <TouchableOpacity testID={`hs-cupom-excluir-${cupom.code}`} onPress={() => void excluirCupom(cupom)}><Text style={{ color: '#FCA5A5', fontSize: 11 }}>Excluir</Text></TouchableOpacity>
-                  </View>
-                </View>
-              ))}
-              {cupons.length === 0 ? <View style={{ padding: 30 }}><Text style={s.mutedText}>Nenhum cupom cadastrado.</Text></View> : null}
-            </View>
-          </ScrollView>
-        </View>
-      ) : null}
-
-      {!loading && tab === 'usuarios' ? (
-        <View>
-          <ScrollView horizontal>
-            <View style={[s.table, { minWidth: 640 }]}>
-              <View style={s.tableHead}>
-                <Text style={[s.th, { flex: 1.5 }]}>Nome</Text>
-                <Text style={[s.th, { flex: 1.5 }]}>E-mail</Text>
-                <Text style={[s.th, { flex: 0.7 }]}>Pedidos</Text>
-                <Text style={[s.th, { flex: 1.3 }]}>Perfil</Text>
-                <Text style={[s.th, { flex: 1 }]}>Ações</Text>
-              </View>
-              {users.map((target) => (
-                <View key={target.id} style={s.tableRow}>
-                  <Text style={[s.td, { flex: 1.5 }]} numberOfLines={1}>{target.name}</Text>
-                  <Text style={[s.td, { flex: 1.5, color: C.muted }]} numberOfLines={1}>{target.email}</Text>
-                  <Text style={[s.td, { flex: 0.7 }]}>{target.orders}</Text>
-                  <Text style={[s.td, { flex: 1.3, color: target.role === 'admin' ? C.blueLight : C.white }]}>{target.role}</Text>
-                  <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                    <TouchableOpacity onPress={() => void changeRole(target)}>
-                      <Text style={{ color: C.blueLight, fontSize: 11 }}>{target.role === 'admin' ? 'Cliente' : 'Admin'}</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity onPress={() => void deleteUser(target)}>
-                      <Text style={{ color: '#FCA5A5', fontSize: 11 }}>Excluir</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              ))}
-            </View>
-          </ScrollView>
-          {users.length === 0 ? <EmptyView title="Nenhum usuário" text="Os usuários cadastrados aparecerão aqui." /> : null}
         </View>
       ) : null}
       {!loading && tab === 'hypefind' ? (
