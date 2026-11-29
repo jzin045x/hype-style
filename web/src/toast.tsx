@@ -32,7 +32,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       {toast && (
-        <View style={[s.toast, toast.error && styles.error]}>
+        <View accessibilityRole="alert" style={[s.toast, toast.error && styles.error]}>
           <Text style={s.toastText}>{toast.message}</Text>
         </View>
       )}

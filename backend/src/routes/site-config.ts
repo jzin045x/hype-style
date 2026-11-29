@@ -126,12 +126,53 @@ function parseJson(raw: unknown): SiteConfig | null {
   try { const v = JSON.parse(raw); return isObj(v) ? v : null; } catch { return null; }
 }
 
-async function getRow() {
-  const rows = await query<Array<{ config_key: string; draft_json: string | null; published_json: string | null; updated_at: string; published_at: string | null }>>(
+let schemaPromise: Promise<void> | null = null;
+
+async function ensureSchema() {
+  if (!schemaPromise) {
+    schemaPromise = (async () => {
+      await query(`CREATE TABLE IF NOT EXISTS site_config (
+        config_key VARCHAR(60) NOT NULL,
+        draft_json LONGTEXT NULL,
+        published_json LONGTEXT NULL,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        published_at TIMESTAMP NULL,
+        PRIMARY KEY (config_key)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+      await query(`CREATE TABLE IF NOT EXISTS site_config_history (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        config_key VARCHAR(60) NOT NULL,
+        snapshot_json LONGTEXT NOT NULL,
+        action VARCHAR(30) NOT NULL DEFAULT 'save',
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        KEY idx_cfg_hist_key (config_key, created_at)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+    })().catch((error) => { schemaPromise = null; throw error; });
+  }
+  await schemaPromise;
+}
+
+type ConfigRow = { config_key: string; draft_json: string | null; published_json: string | null; updated_at: string; published_at: string | null };
+
+async function selectRow(): Promise<ConfigRow | null> {
+  const rows = await query<ConfigRow[]>(
     'SELECT config_key, draft_json, published_json, updated_at, published_at FROM site_config WHERE config_key = :key',
     { key: KEY },
   );
   return rows[0] ?? null;
+}
+
+async function getRow(): Promise<ConfigRow | null> {
+  await ensureSchema();
+  try {
+    return await selectRow();
+  } catch (error) {
+    if ((error as { code?: string }).code !== 'ER_NO_SUCH_TABLE') throw error;
+    schemaPromise = null;
+    await ensureSchema();
+    return selectRow();
+  }
 }
 
 function normalizeBannerContent(content: any) {
@@ -288,6 +329,7 @@ adminSiteConfigRouter.post('/site-config/publish', async (_req, res) => {
 
 adminSiteConfigRouter.get('/site-config/history', async (_req, res) => {
   try {
+    await ensureSchema();
     const rows = await query<Array<{ id: number; action: string; created_at: string; snapshot_json: string }>>(
       'SELECT id, action, created_at, snapshot_json FROM site_config_history WHERE config_key = :key ORDER BY id DESC LIMIT 20',
       { key: KEY },
@@ -301,6 +343,7 @@ adminSiteConfigRouter.get('/site-config/history', async (_req, res) => {
 
 adminSiteConfigRouter.post('/site-config/restore/:id', async (req, res) => {
   try {
+    await ensureSchema();
     const id = Number(req.params.id);
     if (!Number.isFinite(id)) { res.status(400).json({ error: 'ID inválido.' }); return; }
     const rows = await query<Array<{ snapshot_json: string }>>(

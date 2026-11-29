@@ -5,7 +5,19 @@ import { pool, query } from '../db.js';
 import { config } from '../config.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { slugify } from '../utils.js';
+import { garantirTabelasHypeFindV2 } from '../hype-find-v2-migrate.js';
 import type { ProductImageRow, ProductRow } from '../types.js';
+
+let schemaHypeFindPromise: Promise<void> | null = null;
+function garantirSchemaHypeFind(): Promise<void> {
+  if (!schemaHypeFindPromise) {
+    schemaHypeFindPromise = garantirTabelasHypeFindV2().catch((error) => {
+      schemaHypeFindPromise = null;
+      throw error;
+    });
+  }
+  return schemaHypeFindPromise;
+}
 
 export const adminRouter = Router();
 adminRouter.use(requireAdmin);
@@ -351,6 +363,7 @@ adminRouter.delete('/users/:id', async (req, res) => {
 // --- HYPE FIND / MEU CATÁLOGO (admin, sem expor imagens privadas) ---
 adminRouter.get('/hype-find/searches', async (_req, res) => {
   try {
+    await garantirSchemaHypeFind();
     const rows = await query<RowDataPacket[]>(`
       SELECT s.id, s.user_id, u.name AS user_name, u.email AS user_email,
              s.termo, s.cor, s.grupo, s.source_type, s.external_status,
@@ -375,6 +388,7 @@ adminRouter.get('/hype-find/searches', async (_req, res) => {
 
 adminRouter.get('/hype-find/stats', async (_req, res) => {
   try {
+    await garantirSchemaHypeFind();
     const [totais] = await query<RowDataPacket[]>(`
       SELECT COUNT(*) AS totalSearches, COUNT(DISTINCT user_id) AS usersWithSearches,
              SUM(CASE WHEN foto_hash IS NOT NULL THEN 1 ELSE 0 END) AS searchesWithPhoto,
@@ -409,6 +423,7 @@ adminRouter.get('/hype-find/stats', async (_req, res) => {
 
 adminRouter.get('/hype-find/settings', async (_req, res) => {
   try {
+    await garantirSchemaHypeFind();
     const rows = await query<RowDataPacket[]>('SELECT chave, valor, atualizado_em FROM hype_find_settings ORDER BY chave ASC');
     const settings = Object.fromEntries(rows.map((r) => [String(r.chave), r.valor]));
     const integrations = await query<RowDataPacket[]>(`
@@ -433,6 +448,7 @@ adminRouter.get('/hype-find/settings', async (_req, res) => {
 
 adminRouter.get('/meu-catalogo/stats', async (_req, res) => {
   try {
+    await garantirSchemaHypeFind();
     const [catalogos] = await query<RowDataPacket[]>('SELECT COUNT(*) AS total, COUNT(DISTINCT user_id) AS users FROM hype_find_catalogs');
     const [itens] = await query<RowDataPacket[]>(`
       SELECT COUNT(*) AS total, SUM(CASE WHEN is_favorite=1 THEN 1 ELSE 0 END) AS favorites,

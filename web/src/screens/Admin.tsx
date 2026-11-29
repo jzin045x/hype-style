@@ -118,6 +118,7 @@ export function AdminScreen() {
   const [siteCfgLoading, setSiteCfgLoading] = useState(false);
   const [siteCfgError, setSiteCfgError] = useState('');
   const [siteCfgSaving, setSiteCfgSaving] = useState(false);
+  const [savingProduct, setSavingProduct] = useState(false);
   const [siteDbStatus, setSiteDbStatus] = useState<import('../api').SiteConfigDbStatus | null>(null);
   const [siteDbLoading, setSiteDbLoading] = useState(false);
   const blockImageInputRef = useRef<HTMLInputElement | null>(null);
@@ -443,7 +444,7 @@ export function AdminScreen() {
   function adicionarSlotCustom() {
     const slot = novoSlotNome.trim().toLowerCase();
     if (!slot) { show('Informe o nome do slot/imagem (ex.: sobre.banner).'); return; }
-    if (!/^[a-z0-9][a-z0-9_.-]{0,59}$/i.test(slot)) { show('Nome de slot inválido. Use letras, números, ponto, hífen ou underline.'); return; }
+    if (!/^[a-z0-9][a-z0-9_.-]{0,39}$/i.test(slot)) { show('Nome de slot inválido. Use letras, números, ponto, hífen ou underline (máx. 40).'); return; }
     setNovoSlotNome('');
     abrirUpload(slot);
   }
@@ -483,8 +484,10 @@ export function AdminScreen() {
   }
 
   async function saveProduct() {
+    if (savingProduct) return;
     const invalido = validarProduto(form);
     if (invalido) { show(invalido, true); return; }
+    setSavingProduct(true);
     try {
       const data = {
         name: form.name.trim(),
@@ -508,6 +511,8 @@ export function AdminScreen() {
       await load();
     } catch (err) {
       show((err as Error).message, true);
+    } finally {
+      setSavingProduct(false);
     }
   }
 
@@ -779,7 +784,7 @@ export function AdminScreen() {
           </TouchableOpacity>
         </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button title="Salvar" onPress={() => void saveProduct()} disabled={!form.name.trim()} />
+          <Button title={savingProduct ? 'Salvando...' : 'Salvar'} onPress={() => void saveProduct()} disabled={!form.name.trim() || savingProduct} />
           <Button title="Cancelar" variant="outline" onPress={() => setFormOpen(false)} />
         </View>
       </View>
@@ -825,8 +830,8 @@ export function AdminScreen() {
         <View>
           <View style={s.wrap}>
             <View style={s.statCard}><Text style={s.statCardLabel}>Produtos</Text><Text style={s.statCardValue}>{summary.products}</Text></View>
-            <View style={s.statCard}><Text style={s.statCardLabel}>Pedidos</Text><Text style={s.statCardValue}>{summary.orders}</Text></View>
-            <View style={s.statCard}><Text style={s.statCardLabel}>Receita</Text><Text style={s.statCardValue}>{money(summary.revenue)}</Text></View>
+            <View style={s.statCard}><Text style={s.statCardLabel}>Pedidos não cancelados</Text><Text style={s.statCardValue}>{summary.orders}</Text></View>
+            <View style={s.statCard}><Text style={s.statCardLabel}>Receita (não cancelada)</Text><Text style={s.statCardValue}>{money(summary.revenue)}</Text></View>
             <View style={s.statCard}><Text style={s.statCardLabel}>Clientes</Text><Text style={s.statCardValue}>{summary.users}</Text></View>
             <TouchableOpacity style={s.statCard} accessibilityRole="button" accessibilityLabel="Ver produtos com estoque baixo" onPress={() => { setFiltroEstoque('baixo'); setTab('produtos'); }}>
               <Text style={s.statCardLabel}>Estoque baixo (≤ {LIMITE_ESTOQUE_BAIXO})</Text>
@@ -1449,9 +1454,9 @@ export function AdminScreen() {
 
                     <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
                       <Button title={siteCfgSaving ? 'Salvando...' : 'Salvar rascunho'} small variant="outline" onPress={() => void salvarSiteConfig(false)} disabled={siteCfgSaving} />
-                      <Button title="Preview Desktop" small variant="outline" onPress={() => { void (async () => { await salvarSiteConfig(false); window.open('/?preview=draft', 'hs-preview-desktop', 'noopener,noreferrer,width=1280,height=800'); })(); }} disabled={siteCfgSaving} />
-                      <Button title="Preview Tablet" small variant="outline" onPress={() => { void (async () => { await salvarSiteConfig(false); window.open('/?preview=draft', 'hs-preview-tablet', 'noopener,noreferrer,width=820,height=1024'); })(); }} disabled={siteCfgSaving} />
-                      <Button title="Preview Celular" small variant="outline" onPress={() => { void (async () => { await salvarSiteConfig(false); window.open('/?preview=draft', 'hs-preview-mobile', 'noopener,noreferrer,width=390,height=844'); })(); }} disabled={siteCfgSaving} />
+                      <Button title="Preview Desktop" small variant="outline" onPress={() => window.open('/?preview=draft', 'hs-preview-desktop', 'noopener,noreferrer,width=1280,height=800')} />
+                      <Button title="Preview Tablet" small variant="outline" onPress={() => window.open('/?preview=draft', 'hs-preview-tablet', 'noopener,noreferrer,width=820,height=1024')} />
+                      <Button title="Preview Celular" small variant="outline" onPress={() => window.open('/?preview=draft', 'hs-preview-mobile', 'noopener,noreferrer,width=390,height=844')} />
                       <Button title={siteCfgSaving ? 'Publicando...' : 'Publicar no site'} small onPress={() => { if (window.confirm('Publicar alterações para todos os visitantes?')) void salvarSiteConfig(true); }} disabled={siteCfgSaving} />
                       <Button title="Descartar alterações" small variant="outline" onPress={() => { if (window.confirm('Descartar alterações locais e recarregar o rascunho do servidor?')) void carregarSiteConfig(); }} disabled={siteCfgSaving || siteCfgLoading} />
                     </View>
@@ -1483,7 +1488,7 @@ export function AdminScreen() {
                           </View>
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                             <Text style={s.mutedText}>URL: /pagina/{String(pg.slug || '')}</Text>
-                            <TouchableOpacity onPress={() => { void (async () => { await salvarSiteConfig(false); window.open(`/pagina/${encodeURIComponent(String(pg.slug||''))}?preview=draft`, '_blank', 'noopener,noreferrer'); })(); }}><Text style={{ color: C.blueLight, fontSize: 12 }}>Pré-visualizar</Text></TouchableOpacity>
+                            <TouchableOpacity onPress={() => window.open(`/pagina/${encodeURIComponent(String(pg.slug||''))}?preview=draft`, '_blank', 'noopener,noreferrer')}><Text style={{ color: C.blueLight, fontSize: 12 }}>Pré-visualizar</Text></TouchableOpacity>
                           </View>
                           <View style={{ gap: 8 }}>
                             {(Array.isArray(pg.blocks) ? pg.blocks : []).map((b: any, bIdx: number) => (

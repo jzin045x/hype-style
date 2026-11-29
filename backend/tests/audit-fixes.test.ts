@@ -14,7 +14,7 @@ process.env.ADMIN_EMAILS ??= 'admin@example.test';
 const { possuiAutorizacaoConfirmada } = await import('../src/routes/guardian-authorization.js');
 const { hypeFindRouter } = await import('../src/routes/hype-find.js');
 const { productCreateSchema } = await import('../src/routes/admin.js');
-const { chaveTextoValida } = await import('../src/routes/site-content.js');
+const { chaveTextoValida, slotValido } = await import('../src/routes/site-content.js');
 
 test('autorização confirmada não é ignorada por um registro mais recente pendente', () => {
   assert.equal(possuiAutorizacaoConfirmada([
@@ -59,6 +59,11 @@ test('criação de produto aceita rascunho e mantém publicado por padrão', () 
   assert.equal(productCreateSchema.parse(basico).status, 'published');
   assert.equal(productCreateSchema.parse({ ...basico, status: 'draft' }).status, 'draft');
   assert.equal(productCreateSchema.safeParse({ ...basico, status: 'invalido' }).success, false);
+});
+
+test('slots aceitos pelo ADMIN cabem na coluna site_assets.slot', () => {
+  assert.equal(slotValido('a'.repeat(40)), true);
+  assert.equal(slotValido('a'.repeat(41)), false);
 });
 
 test('textos do ADMIN aceitam chaves em camelCase usadas pelo site', () => {

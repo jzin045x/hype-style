@@ -24,7 +24,7 @@ export function chaveTextoValida(chave: string): boolean {
 
 /** Slots de imagem podem ser os base ou customizados livremente pelo admin. */
 export function slotValido(slot: string): boolean {
-  return /^[a-z0-9][a-z0-9_.-]{0,59}$/i.test(slot);
+  return /^[a-z0-9][a-z0-9_.-]{0,39}$/i.test(slot);
 }
 
 interface TextRow {
@@ -104,7 +104,7 @@ adminSiteContentRouter.put('/content', async (req, res) => {
 });
 
 const posicaoSchema = z.object({
-  slot: z.string().min(1).max(60).refine(slotValido, 'Slot inválido.'),
+  slot: z.string().min(1).max(40).refine(slotValido, 'Slot inválido.'),
   posX: z.number().min(0).max(100),
   posY: z.number().min(0).max(100),
   widthPct: z.number().min(10).max(100),

@@ -24,7 +24,7 @@ export function AppLink({
     ? textStyle
     : [s.navLink, active && s.navLinkActive, admin && s.navLinkAdmin].filter(Boolean);
   return (
-    <TouchableOpacity onPress={() => navigate(to)} activeOpacity={0.7} style={style}>
+    <TouchableOpacity onPress={() => /^https?:\/\//i.test(to) ? window.location.assign(to) : navigate(to)} activeOpacity={0.7} style={style}>
       {typeof children === 'string' ? <Text style={resolvedTextStyle}>{children}</Text> : children}
     </TouchableOpacity>
   );
