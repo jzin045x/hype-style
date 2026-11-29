@@ -19,10 +19,8 @@ import { adminImportRouter } from './routes/admin-import.js';
 import { adminCouponsRouter } from './routes/admin-coupons.js';
 import { adminSiteContentRouter, siteContentRouter } from './routes/site-content.js';
 import { adminSiteConfigRouter, siteConfigRouter } from './routes/site-config.js';
-import { criarAdminBootstrapRouter } from './routes/admin-bootstrap.js';
 import { config } from './config.js';
 import { limitar } from './middleware/rate-limit.js';
-import { tratarErro } from './middleware/error-handler.js';
 import './types.js';
 
 dotenv.config();
@@ -100,10 +98,6 @@ app.use('/api/admin', adminSiteContentRouter);
 app.use('/api', siteConfigRouter);
 app.use('/api/admin', adminSiteConfigRouter);
 
-if (config.bootstrapAdminSecret.length >= 32) {
-  app.use('/api/bootstrap-admins', criarAdminBootstrapRouter({ secret: config.bootstrapAdminSecret }));
-}
-
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'Rota não encontrada.' });
 });
@@ -115,7 +109,10 @@ app.get('*', (_req, res) => {
   res.sendFile(path.join(frontendDir, 'index.html'));
 });
 
-app.use(tratarErro);
+app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error('Erro não tratado:', error);
+  res.status(500).json({ error: 'Erro interno do servidor.' });
+});
 
 try {
   await checkConnection();

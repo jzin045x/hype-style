@@ -36,7 +36,6 @@ export const config = {
   // Configurações de produção. Vazias em desenvolvimento local.
   corsOrigins: (process.env.CORS_ORIGIN ?? '').split(',').map((item) => item.trim()).filter(Boolean),
   renderJwtSecret: process.env.RENDER_JWT_SECRET?.trim() ?? '',
-  bootstrapAdminSecret: process.env.BOOTSTRAP_ADMIN_SECRET?.trim() ?? '',
   adminPassword: process.env.ADMIN_PASSWORD?.trim() ?? '',
   // Tokens, códigos e aprovações simuladas existem apenas fora de produção.
   demoMode: process.env.NODE_ENV !== 'production',
