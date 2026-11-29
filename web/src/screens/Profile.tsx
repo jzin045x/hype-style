@@ -21,10 +21,9 @@ export function ProfileScreen() {
   const navigate = useNavigate();
   const { user, refreshUser } = useAuth();
   const { show } = useToast();
-  const [form, setForm] = useState({ name: '', phone: '', cpf: '', birthDate: '', coupon: '' });
+  const [form, setForm] = useState({ name: '', phone: '', cpf: '', birthDate: '' });
   const [isDonor, setIsDonor] = useState(false);
   const [dropAlerts, setDropAlerts] = useState(false);
-  const [cupons, setCupons] = useState<Coupon[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [catalogos, setCatalogos] = useState<MeuCatalogoCatalog[]>([]);
@@ -44,11 +43,10 @@ export function ProfileScreen() {
   }
 
   useEffect(() => {
-    api.coupons().then(setCupons).catch(() => undefined);
     if (user) {
       api.profile()
         .then((p: Profile) => {
-          setForm({ name: p.name ?? '', phone: p.phone ?? '', cpf: p.cpf ?? '', birthDate: isoParaDataBR(p.birthDate ?? ''), coupon: p.coupon ?? '' });
+          setForm({ name: p.name ?? '', phone: p.phone ?? '', cpf: p.cpf ?? '', birthDate: isoParaDataBR(p.birthDate ?? '') });
           setIsDonor(Boolean(p.isDonor));
           setDropAlerts(Boolean(p.dropAlerts));
         })
@@ -75,10 +73,9 @@ export function ProfileScreen() {
       const salvo = await api.saveProfile({
         ...form,
         birthDate: dataBRParaISO(nascimento) || undefined,
-        coupon: form.coupon || undefined,
         dropAlerts,
       });
-      setForm({ name: salvo.name, phone: salvo.phone ?? '', cpf: salvo.cpf ?? '', birthDate: isoParaDataBR(salvo.birthDate ?? ''), coupon: salvo.coupon ?? '' });
+      setForm({ name: salvo.name, phone: salvo.phone ?? '', cpf: salvo.cpf ?? '', birthDate: isoParaDataBR(salvo.birthDate ?? '') });
       await refreshUser();
       show('Perfil atualizado!');
     } catch (err) {
@@ -123,18 +120,6 @@ export function ProfileScreen() {
         <Text style={[s.mutedText, { marginTop: -2, marginBottom: 10, fontSize: 11 }]}>
           Usada apenas para verificar a maioridade. Menores de 18 anos precisam da autorização do responsável.
         </Text>
-        <Text style={[s.label, { marginTop: 12 }]}>Cupom de desconto</Text>
-        <TouchableOpacity onPress={() => set('coupon', '')} style={{ borderWidth: 1, borderColor: C.line, borderRadius: 8, padding: 12, marginBottom: 8 }}>
-          <Text style={{ color: C.white }}>{form.coupon || 'Nenhum cupom aplicado'}</Text>
-        </TouchableOpacity>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {cupons.map((cupom) => (
-            <TouchableOpacity key={cupom.code} onPress={() => set('coupon', cupom.code)}
-              style={{ borderWidth: 1, borderColor: form.coupon === cupom.code ? C.blue : C.line, borderRadius: 6, paddingVertical: 8, paddingHorizontal: 10 }}>
-              <Text style={{ color: form.coupon === cupom.code ? C.blueLight : C.muted, fontSize: 12 }}>{cupom.code} · {cupom.percent}%</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
         <View style={{ marginTop: 16 }}>
           <View style={{ paddingVertical: 10 }}>
             <Text style={{ color: C.white, fontSize: 13 }}>

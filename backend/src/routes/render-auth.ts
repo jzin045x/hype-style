@@ -18,7 +18,7 @@ export const renderAuthRouter = Router();
  * local, criando a conta local correspondente quando ela ainda nao existe.
  */
 // Sem segredo configurado a ponte permanece fechada: nunca aceita token com segredo fixo.
-const SEGREDO_RENDER = config.renderJwtSecret;
+function segredoRender(): string { return config.renderJwtSecret; }
 
 interface RenderPayload {
   email?: string;
@@ -49,18 +49,18 @@ function publicUser(user: LocalUser, confirmada = false) {
   };
 }
 
-function lerTokenRender(valor: unknown): RenderPayload | null {
-  if (!SEGREDO_RENDER) return null;
+export function lerTokenRender(valor: unknown): RenderPayload | null {
+  const segredo = segredoRender();
+  if (!segredo) return null;
   if (typeof valor !== 'string' || !valor) return null;
   const [corpo, assinatura] = valor.replace(/^Bearer\s+/i, '').split('.');
   if (!corpo || !assinatura) return null;
-  const esperada = Buffer.from(crypto.createHmac('sha256', SEGREDO_RENDER).update(corpo).digest('base64url'));
+  const esperada = Buffer.from(crypto.createHmac('sha256', segredo).update(corpo).digest('base64url'));
   const recebida = Buffer.from(assinatura);
   if (recebida.length !== esperada.length || !crypto.timingSafeEqual(recebida, esperada)) return null;
   try {
     const dados = JSON.parse(Buffer.from(corpo, 'base64url').toString('utf8')) as RenderPayload;
-    // Tokens antigos sem exp continuam valendo; se houver expiração, respeita-a.
-    if (dados.exp !== undefined && Number.isFinite(Number(dados.exp)) && Date.now() >= Number(dados.exp) * 1000) {
+    if (dados.exp === undefined || !Number.isFinite(Number(dados.exp)) || Date.now() >= Number(dados.exp) * 1000) {
       return null;
     }
     return dados;

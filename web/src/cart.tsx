@@ -5,6 +5,7 @@ import { useAuth } from './auth';
 interface CartContextValue {
   cart: Cart;
   loading: boolean;
+  error: string;
   refresh: () => Promise<void>;
   add: (productId: number, quantity?: number) => Promise<void>;
   update: (productId: number, quantity: number) => Promise<void>;
@@ -19,17 +20,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [cart, setCart] = useState<Cart>(emptyCart);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const refresh = useCallback(async () => {
     if (!user) {
       setCart(emptyCart);
+      setError('');
       return;
     }
     setLoading(true);
+    setError('');
     try {
       setCart(await api.cart());
-    } catch {
+    } catch (err) {
       setCart(emptyCart);
+      setError((err as Error).message || 'Não foi possível carregar o carrinho.');
     } finally {
       setLoading(false);
     }
@@ -55,7 +60,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setCart(await api.clearCart());
   }, []);
 
-  const value = useMemo(() => ({ cart, loading, refresh, add, update, remove, clear }), [cart, loading, refresh, add, update, remove, clear]);
+  const value = useMemo(() => ({ cart, loading, error, refresh, add, update, remove, clear }), [cart, loading, error, refresh, add, update, remove, clear]);
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 

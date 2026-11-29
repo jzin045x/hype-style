@@ -82,7 +82,7 @@ export function OrdersScreen() {
   if (!user) {
     return (
       <View style={[s.container, s.authWrap]}>
-        <EmptyView title="Entre na sua conta" text="Faça login para acompanhar seus pedidos." action={<Button title="Ir para login" onPress={() => navigate('/login')} />} />
+        <EmptyView title="Entre na sua conta" text="Faça login para acompanhar seus pedidos." action={<Button title="Ir para login" onPress={() => navigate('/login?redirect=/pedidos')} />} />
       </View>
     );
   }
@@ -248,7 +248,7 @@ export function CanceladosScreen() {
   if (!user) {
     return (
       <View style={[s.container, s.authWrap]}>
-        <EmptyView title="Entre na sua conta" text="Faça login para ver seus pedidos cancelados." action={<Button title="Ir para login" onPress={() => navigate('/login')} />} />
+        <EmptyView title="Entre na sua conta" text="Faça login para ver seus pedidos cancelados." action={<Button title="Ir para login" onPress={() => navigate('/login?redirect=/pedidos/cancelados')} />} />
       </View>
     );
   }

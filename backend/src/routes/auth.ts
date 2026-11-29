@@ -75,6 +75,10 @@ export function usuarioPublico(user: UserRow, confirmada = false) {
 authRouter.post('/register', async (req, res) => {
   try {
     const data = registerSchema.parse(req.body);
+    if (emailAutorizadoNoPainel(data.email)) {
+      res.status(409).json({ error: 'Este e-mail não pode ser usado neste cadastro.' });
+      return;
+    }
     const existing = await query<UserRow[]>('SELECT id FROM users WHERE email = :email', { email: data.email });
     if (existing.length) {
       res.status(409).json({ error: 'Já existe uma conta com este e-mail.' });

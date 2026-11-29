@@ -80,6 +80,7 @@ export function Catalog({ mode }: { mode?: 'novidades' | 'vestuario' | 'acessori
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setError('');
     api.products({ category, q: search, sort, size, color, group, brand })
       .then((data) => { if (active) setProducts(data); })
       .catch((err: Error) => { if (active) setError(err.message); })

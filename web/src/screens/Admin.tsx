@@ -231,18 +231,19 @@ export function AdminScreen() {
     if (!siteCfg || siteCfgSaving) return false;
     setSiteCfgSaving(true);
     try {
-      // A Central e a aba Conteúdo usam a mesma fonte: grava os textos mapeados antes da config.
       const textos = textosDaHome(siteCfg);
       if (Object.keys(textos).length) {
         const invalido = validarTextosSite(textos);
         if (invalido) { show(invalido, true); return false; }
-        await api.saveContent(textos);
-        textosRef.current = { ...textosRef.current, ...textos };
-        setTextosSite(textosRef.current);
-        notificarConteudoAlterado();
       }
       await api.saveSiteConfig(siteCfg);
       if (publicar) {
+        if (Object.keys(textos).length) {
+          await api.saveContent(textos);
+          textosRef.current = { ...textosRef.current, ...textos };
+          setTextosSite(textosRef.current);
+          notificarConteudoAlterado();
+        }
         await api.publishSiteConfig();
         notifySiteConfigUpdated();
         show('Configurações publicadas. O site já foi atualizado.');

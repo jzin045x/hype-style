@@ -310,8 +310,8 @@ export function Home() {
   const { show } = useToast();
   const { add } = useCart();
   const { text, texts, assets } = useContent();
-  const { config } = useSiteConfig();
-  const cfgHome = useMemo(() => mesclarConteudoEditado(config, texts, assets), [config, texts, assets]);
+  const { config, preview } = useSiteConfig();
+  const cfgHome = useMemo(() => (preview ? config : mesclarConteudoEditado(config, texts, assets)), [config, texts, assets, preview]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [featured, setFeatured] = useState<Product[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);

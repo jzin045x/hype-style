@@ -57,7 +57,7 @@ export function ProductScreen() {
             .then((itens) => { if (active) setFavorito(itens.some((item) => item.id === data.id)); })
             .catch(() => undefined);
         }
-        const all = await api.products({ category: data.category_slug ?? undefined });
+        const all = await api.products({ category: data.category_slug ?? undefined }).catch(() => []);
         if (active) setRelated(all.filter((item) => item.id !== data.id).slice(0, 4));
       })
       .catch((err: Error) => { if (active) setError(err.message); })

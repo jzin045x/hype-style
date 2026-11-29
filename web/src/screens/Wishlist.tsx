@@ -15,12 +15,15 @@ export function WishlistScreen() {
   const { show } = useToast();
   const [itens, setItens] = useState<WishlistItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [erro, setErro] = useState('');
 
   async function carregar() {
+    setErro('');
     try {
       setItens(await api.wishlist());
-    } catch {
+    } catch (err) {
       setItens([]);
+      setErro((err as Error).message || 'Não foi possível carregar os favoritos.');
     } finally {
       setLoading(false);
     }
@@ -40,9 +43,12 @@ export function WishlistScreen() {
   }
 
   if (!user) {
-    return <View style={[s.container, s.authWrap]}><EmptyView title="Entre para ver seus favoritos" text="Faça login para guardar as peças que você amou." action={<Button title="Ir para login" onPress={() => navigate('/login')} />} /></View>;
+    return <View style={[s.container, s.authWrap]}><EmptyView title="Entre para ver seus favoritos" text="Faça login para guardar as peças que você amou." action={<Button title="Ir para login" onPress={() => navigate('/login?redirect=/favoritos')} />} /></View>;
   }
   if (loading) return <View style={[s.container, { paddingVertical: 60 }]}><LoadingView /></View>;
+  if (erro) {
+    return <View style={[s.container, s.authWrap]}><EmptyView title="Erro ao carregar favoritos" text={erro} action={<Button title="Tentar novamente" onPress={() => { setLoading(true); void carregar(); }} />} /></View>;
+  }
   if (!itens.length) {
     return <View style={[s.container, s.authWrap]}><EmptyView title="Nenhum favorito ainda" text="Toque no coração de um produto para deixá-lo aqui." action={<Button title="Explorar catálogo" onPress={() => navigate('/catalogo')} />} /></View>;
   }

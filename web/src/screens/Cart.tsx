@@ -10,7 +10,7 @@ import { C, s } from '../theme';
 export function CartScreen() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { cart, update, remove, clear } = useCart();
+  const { cart, error, update, remove, clear } = useCart();
   const { show } = useToast();
 
   async function run(action: () => Promise<void>, message: string) {
@@ -30,6 +30,14 @@ export function CartScreen() {
           text="Faça login para ver e gerenciar seu carrinho."
           action={<Button title="Ir para login" onPress={() => navigate('/login')} />}
         />
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={[s.container, s.authWrap]}>
+        <EmptyView title="Erro ao carregar o carrinho" text={error} action={<Button title="Tentar novamente" onPress={() => window.location.reload()} />} />
       </View>
     );
   }

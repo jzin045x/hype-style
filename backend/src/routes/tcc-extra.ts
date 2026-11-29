@@ -91,7 +91,6 @@ const profileSchema = z.object({
   // Declaracoes opcionais do cadastro; ausencia preserva o valor atual.
   isElderly: z.boolean().optional(),
   isDisabled: z.boolean().optional(),
-  coupon: z.string().trim().max(30).optional(),
 });
 
 tccRouter.put('/profile', requireAuth, async (req, res) => {
@@ -103,21 +102,10 @@ tccRouter.put('/profile', requireAuth, async (req, res) => {
       return;
     }
     const perfil = atual[0];
-    if (data.coupon) {
-      const cupons = await query<{ code: string }[]>(
-        'SELECT code FROM coupons WHERE code = :code AND active = 1',
-        { code: data.coupon },
-      );
-      if (!cupons.length) {
-        res.status(400).json({ error: 'Cupom inválido ou expirado.' });
-        return;
-      }
-    }
     await query(
       `UPDATE users SET name = :name, phone = :phone, cpf = :cpf,
         is_donor = :isDonor, is_elderly = :isElderly, is_disabled = :isDisabled,
-        birth_date = :birthDate, drop_alerts = :dropAlerts,
-        coupon = COALESCE(:coupon, coupon) WHERE id = :id`,
+        birth_date = :birthDate, drop_alerts = :dropAlerts WHERE id = :id`,
       {
         id: req.user!.id,
         name: data.name ?? perfil.name,
@@ -128,7 +116,6 @@ tccRouter.put('/profile', requireAuth, async (req, res) => {
         isElderly: data.isElderly === undefined ? perfil.is_elderly : Number(data.isElderly),
         isDisabled: data.isDisabled === undefined ? perfil.is_disabled : Number(data.isDisabled),
         dropAlerts: data.dropAlerts === undefined ? perfil.drop_alerts : Number(data.dropAlerts),
-        coupon: data.coupon ?? null,
       },
     );
     const atualizado = await query<ProfileRow[]>('SELECT * FROM users WHERE id = :id', { id: req.user!.id });

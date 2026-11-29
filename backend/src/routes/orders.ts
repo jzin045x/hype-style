@@ -242,10 +242,10 @@ ordersRouter.post('/', async (req, res) => {
 
     // Descontos do TCC: 35% para doadores (com carteirinha) e cupons ate 40%.
     const [usuarios] = await connection.execute<RowDataPacket[]>(
-      'SELECT is_donor, coupon, email FROM users WHERE id = :userId',
+      'SELECT is_donor, email FROM users WHERE id = :userId',
       { userId: req.user!.id },
     );
-    const usuario = usuarios[0] as { is_donor?: number; coupon?: string | null; email?: string } | undefined;
+    const usuario = usuarios[0] as { is_donor?: number; email?: string } | undefined;
     let percentual = 0;
     let baseDesconto = subtotal;
     let tetoDesconto: number | null = null;
@@ -274,13 +274,19 @@ ordersRouter.post('/', async (req, res) => {
         { userId: req.user!.id },
       );
     } else {
-      const codigo = data.coupon?.trim().toUpperCase() || usuario?.coupon || '';
+      const codigo = data.coupon?.trim().toUpperCase() || '';
       if (codigo) {
+        if (codigo === 'DOADOR35') {
+          await connection.rollback();
+          res.status(400).json({ error: 'O desconto de doador exige carteirinha e comprovante no checkout.' });
+          return;
+        }
         const [cupons] = await connection.execute<RowDataPacket[]>(
           `SELECT code, percent, min_value, max_discount, valid_from, valid_until,
                   eligible_products, eligible_categories, usage_limit, used_count,
                   exclusive_customers, stackable
-           FROM coupons WHERE code = :code AND active = 1`,
+           FROM coupons WHERE code = :code AND active = 1
+           FOR UPDATE`,
           { code: codigo },
         );
         const encontrado = cupons[0] as CupomRow | undefined;
@@ -313,8 +319,11 @@ ordersRouter.post('/', async (req, res) => {
             try {
               const bruto: unknown = JSON.parse(encontrado.exclusive_customers);
               if (Array.isArray(bruto)) permitidos = bruto;
+              else throw new Error('formato inválido');
             } catch {
-              permitidos = [];
+              await connection.rollback();
+              res.status(400).json({ error: 'Cupom indisponível no momento. Tente outro código.' });
+              return;
             }
             const autorizado = permitidos.some((valor) => {
               if (typeof valor === 'number') return valor === Number(req.user!.id);

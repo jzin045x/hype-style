@@ -118,7 +118,7 @@ export function CheckoutScreen() {
     let ativo = true;
     api.coupons()
       .then((lista) => { if (ativo) setCupons(lista.map(paraCupom)); })
-      .catch(() => { if (ativo) setCupons(CUPONS_BASE); })
+      .catch(() => { if (ativo) { setCupons([]); show('Cupons indisponíveis no momento.', true); } })
       .finally(() => { if (ativo) setCarregandoCupons(false); });
     api.profile()
       .then((perfil) => {

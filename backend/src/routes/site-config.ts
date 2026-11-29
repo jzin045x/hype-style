@@ -396,8 +396,6 @@ adminSiteConfigRouter.get('/site-config/db-status', async (_req, res) => {
     const cfg = await getRow();
     res.json({
       ok: true,
-      database: process.env.DB_NAME || 'hype_style',
-      host: process.env.DB_HOST || '127.0.0.1',
       tables: checks,
       config: { updatedAt: cfg?.updated_at ?? null, publishedAt: cfg?.published_at ?? null, hasDraft: !!cfg?.draft_json, hasPublished: !!cfg?.published_json },
     });
