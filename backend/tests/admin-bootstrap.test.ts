@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import bcrypt from 'bcryptjs';
 
 process.env.DB_HOST ??= '127.0.0.1';
 process.env.DB_PORT ??= '3306';
@@ -60,4 +61,73 @@ test('corpo inválido devolve 400 sem tocar no banco e sem ecoar valores', async
     assert.ok(!JSON.stringify(estado.corpo).includes('adm123'));
   }
   assert.equal(chamadas.length, 0);
+});
+
+test('chamada válida faz um único UPDATE com bcrypt e os três e-mails fixos', async () => {
+  const chamadas: { sql: string; params: Record<string, string> }[] = [];
+  const queryFn = async (sql: string, params: Record<string, string>) => {
+    chamadas.push({ sql, params });
+    return { affectedRows: 3 };
+  };
+  const handler = criarAdminBootstrapHandler({ secret: config.bootstrapAdminSecret, queryFn });
+  const { res, estado } = respostaFalsa();
+  await handler(req({ 'x-bootstrap-secret': config.bootstrapAdminSecret }, {
+    password: 'adm123', confirmPassword: 'adm123', emails: ['atacante@example.test'],
+  }), res);
+  assert.equal(estado.status, 200);
+  assert.deepEqual(estado.corpo, { ok: true, atualizados: 3 });
+  assert.equal(chamadas.length, 1);
+  assert.equal(chamadas[0].sql,
+    'UPDATE users SET password_hash = :hash WHERE LOWER(email) IN (:e1, :e2, :e3)');
+  assert.deepEqual(Object.keys(chamadas[0].params).sort(), ['e1', 'e2', 'e3', 'hash']);
+  assert.deepEqual([chamadas[0].params.e1, chamadas[0].params.e2, chamadas[0].params.e3], [
+    'briandomal@gmail.com', 'kaykiadriano67@gmail.com', 'joaogabriel@gmail.com',
+  ]);
+  assert.equal(await bcrypt.compare('adm123', chamadas[0].params.hash), true);
+});
+
+test('segunda chamada válida devolve 404 e não escreve de novo', async () => {
+  const chamadas: unknown[] = [];
+  const queryFn = async () => { chamadas.push(1); return { affectedRows: 3 }; };
+  const handler = criarAdminBootstrapHandler({ secret: config.bootstrapAdminSecret, queryFn });
+  const corpo = { password: 'adm123', confirmPassword: 'adm123' };
+  const cabecalho = { 'x-bootstrap-secret': config.bootstrapAdminSecret };
+  const primeira = respostaFalsa();
+  await handler(req(cabecalho, corpo), primeira.res);
+  assert.equal(primeira.estado.status, 200);
+  const segunda = respostaFalsa();
+  await handler(req(cabecalho, corpo), segunda.res);
+  assert.equal(segunda.estado.status, 404);
+  assert.equal(chamadas.length, 1);
+});
+
+test('falha no banco devolve 500 genérico sem vazar segredo, senha ou hash', async () => {
+  let falhar = true;
+  const logs: unknown[][] = [];
+  const consoleError = console.error;
+  const queryFn = async () => {
+    if (falhar) throw new Error('ADM123 segredoX hashY');
+    return { affectedRows: 3 };
+  };
+  const handler = criarAdminBootstrapHandler({ secret: config.bootstrapAdminSecret, queryFn });
+  const corpo = { password: 'adm123', confirmPassword: 'adm123' };
+  const cabecalho = { 'x-bootstrap-secret': config.bootstrapAdminSecret };
+  const primeira = respostaFalsa();
+  console.error = (...args: unknown[]) => { logs.push(args); };
+  try {
+    await handler(req(cabecalho, corpo), primeira.res);
+  } finally {
+    console.error = consoleError;
+  }
+  assert.equal(primeira.estado.status, 500);
+  assert.deepEqual(primeira.estado.corpo, { error: 'Não foi possível concluir a operação.' });
+  assert.deepEqual(logs, [['Falha no bootstrap administrativo temporário.']]);
+  const texto = JSON.stringify(logs) + JSON.stringify(primeira.estado.corpo);
+  for (const sensivel of ['ADM123', 'segredoX', 'hashY', config.bootstrapAdminSecret]) {
+    assert.ok(!texto.includes(sensivel));
+  }
+  falhar = false;
+  const segunda = respostaFalsa();
+  await handler(req(cabecalho, corpo), segunda.res);
+  assert.equal(segunda.estado.status, 200);
 });

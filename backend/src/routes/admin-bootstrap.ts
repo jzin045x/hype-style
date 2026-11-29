@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import bcrypt from 'bcryptjs';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { query } from '../db.js';
@@ -32,7 +33,12 @@ function segredoCorreto(recebido: string, esperado: string): boolean {
 }
 
 export function criarAdminBootstrapHandler({ secret, queryFn = query, emails = EMAILS }: OpcoesBootstrap) {
+  let executado = false;
   return async (req: Request, res: Response): Promise<void> => {
+    if (executado) {
+      res.status(404).json({ error: 'Rota não encontrada.' });
+      return;
+    }
     const cabecalho = req.headers['x-bootstrap-secret'];
     const recebido = typeof cabecalho === 'string' ? cabecalho : '';
     if (!segredoCorreto(recebido, secret)) {
@@ -44,6 +50,16 @@ export function criarAdminBootstrapHandler({ secret, queryFn = query, emails = E
       res.status(400).json({ error: 'Dados inválidos.' });
       return;
     }
-    res.status(501).json({ error: 'Operação não disponível.' });
+    try {
+      const hash = await bcrypt.hash(dados.data.password, 10);
+      const [e1, e2, e3] = emails.map((email) => email.toLowerCase());
+      const resultado = await queryFn(SQL, { hash, e1, e2, e3 });
+      executado = true;
+      const atualizados = Number((resultado as { affectedRows?: number }).affectedRows ?? 0);
+      res.status(200).json({ ok: true, atualizados });
+    } catch {
+      console.error('Falha no bootstrap administrativo temporário.');
+      res.status(500).json({ error: 'Não foi possível concluir a operação.' });
+    }
   };
 }
