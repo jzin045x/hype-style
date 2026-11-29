@@ -22,6 +22,7 @@ import { adminSiteConfigRouter, siteConfigRouter } from './routes/site-config.js
 import { criarAdminBootstrapRouter } from './routes/admin-bootstrap.js';
 import { config } from './config.js';
 import { limitar } from './middleware/rate-limit.js';
+import { tratarErro } from './middleware/error-handler.js';
 import './types.js';
 
 dotenv.config();
@@ -114,10 +115,7 @@ app.get('*', (_req, res) => {
   res.sendFile(path.join(frontendDir, 'index.html'));
 });
 
-app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  console.error('Erro não tratado:', error);
-  res.status(500).json({ error: 'Erro interno do servidor.' });
-});
+app.use(tratarErro);
 
 try {
   await checkConnection();
