@@ -11,7 +11,7 @@ process.env.JWT_SECRET ??= 'segredo-de-teste-bootstrap';
 process.env.BOOTSTRAP_ADMIN_SECRET = '  ' + 'y'.repeat(32) + '  ';
 
 const { config } = await import('../src/config.js');
-const { criarAdminBootstrapHandler } = await import('../src/routes/admin-bootstrap.js');
+const { criarAdminBootstrapHandler, criarAdminBootstrapRouter } = await import('../src/routes/admin-bootstrap.js');
 
 type Corpo = { error?: string; ok?: boolean; atualizados?: number };
 
@@ -130,4 +130,15 @@ test('falha no banco devolve 500 genérico sem vazar segredo, senha ou hash', as
   const segunda = respostaFalsa();
   await handler(req(cabecalho, corpo), segunda.res);
   assert.equal(segunda.estado.status, 200);
+});
+
+test('router expõe apenas POST / com o limitador', () => {
+  const router = criarAdminBootstrapRouter({ secret: config.bootstrapAdminSecret });
+  const rotas = (router as unknown as {
+    stack: { route: { path: string; methods: Record<string, boolean>; stack: unknown[] } }[];
+  }).stack;
+  assert.equal(rotas.length, 1);
+  assert.equal(rotas[0].route.path, '/');
+  assert.equal(rotas[0].route.methods.post, true);
+  assert.equal(rotas[0].route.stack.length, 2);
 });

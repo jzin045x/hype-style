@@ -1,8 +1,9 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import type { Request, Response } from 'express';
+import express, { type Request, type Response } from 'express';
 import { z } from 'zod';
 import { query } from '../db.js';
+import { limitar } from '../middleware/rate-limit.js';
 
 const EMAILS = [
   'briandomal@gmail.com',
@@ -62,4 +63,10 @@ export function criarAdminBootstrapHandler({ secret, queryFn = query, emails = E
       res.status(500).json({ error: 'Não foi possível concluir a operação.' });
     }
   };
+}
+
+export function criarAdminBootstrapRouter(opcoes: OpcoesBootstrap) {
+  const router = express.Router();
+  router.post('/', limitar({ nome: 'bootstrap-admins', janelaMs: 900_000, max: 5 }), criarAdminBootstrapHandler(opcoes));
+  return router;
 }
