@@ -23,7 +23,6 @@ export type QueryFn = (sql: string, params: Record<string, string>) => Promise<u
 export interface OpcoesBootstrap {
   secret: string;
   queryFn?: QueryFn;
-  emails?: readonly string[];
 }
 
 function segredoCorreto(recebido: string, esperado: string): boolean {
@@ -33,10 +32,11 @@ function segredoCorreto(recebido: string, esperado: string): boolean {
   return timingSafeEqual(recebidoHash, esperadoHash);
 }
 
-export function criarAdminBootstrapHandler({ secret, queryFn = query, emails = EMAILS }: OpcoesBootstrap) {
+export function criarAdminBootstrapHandler({ secret, queryFn = query }: OpcoesBootstrap) {
   let executado = false;
+  let emAndamento = false;
   return async (req: Request, res: Response): Promise<void> => {
-    if (executado) {
+    if (executado || emAndamento) {
       res.status(404).json({ error: 'Rota não encontrada.' });
       return;
     }
@@ -52,13 +52,19 @@ export function criarAdminBootstrapHandler({ secret, queryFn = query, emails = E
       return;
     }
     try {
+      emAndamento = true;
       const hash = await bcrypt.hash(dados.data.password, 10);
-      const [e1, e2, e3] = emails.map((email) => email.toLowerCase());
+      const [e1, e2, e3] = EMAILS.map((email) => email.toLowerCase());
       const resultado = await queryFn(SQL, { hash, e1, e2, e3 });
       executado = true;
       const atualizados = Number((resultado as { affectedRows?: number }).affectedRows ?? 0);
+      if (atualizados !== EMAILS.length) {
+        res.status(409).json({ ok: false, atualizados });
+        return;
+      }
       res.status(200).json({ ok: true, atualizados });
     } catch {
+      emAndamento = false;
       console.error('Falha no bootstrap administrativo temporário.');
       res.status(500).json({ error: 'Não foi possível concluir a operação.' });
     }

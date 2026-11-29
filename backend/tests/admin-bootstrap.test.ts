@@ -132,6 +132,40 @@ test('falha no banco devolve 500 genérico sem vazar segredo, senha ou hash', as
   assert.equal(segunda.estado.status, 200);
 });
 
+test('duas chamadas simultâneas fazem no máximo uma escrita', async () => {
+  const chamadas: unknown[] = [];
+  let liberar!: () => void;
+  const barreira = new Promise<void>((resolve) => { liberar = resolve; });
+  const queryFn = async () => { chamadas.push(1); await barreira; return { affectedRows: 3 }; };
+  const handler = criarAdminBootstrapHandler({ secret: config.bootstrapAdminSecret, queryFn });
+  const corpo = { password: 'adm123', confirmPassword: 'adm123' };
+  const cabecalho = { 'x-bootstrap-secret': config.bootstrapAdminSecret };
+  const primeira = respostaFalsa();
+  const segunda = respostaFalsa();
+  const p1 = handler(req(cabecalho, corpo), primeira.res);
+  const p2 = handler(req(cabecalho, corpo), segunda.res);
+  liberar();
+  await Promise.all([p1, p2]);
+  assert.equal(chamadas.length, 1);
+  assert.deepEqual([primeira.estado.status, segunda.estado.status], [200, 404]);
+});
+
+test('escrita parcial devolve 409 com a contagem e não é reportada como sucesso', async () => {
+  const chamadas: unknown[] = [];
+  const queryFn = async () => { chamadas.push(1); return { affectedRows: 2 }; };
+  const handler = criarAdminBootstrapHandler({ secret: config.bootstrapAdminSecret, queryFn });
+  const corpo = { password: 'adm123', confirmPassword: 'adm123' };
+  const cabecalho = { 'x-bootstrap-secret': config.bootstrapAdminSecret };
+  const primeira = respostaFalsa();
+  await handler(req(cabecalho, corpo), primeira.res);
+  assert.equal(primeira.estado.status, 409);
+  assert.deepEqual(primeira.estado.corpo, { ok: false, atualizados: 2 });
+  const segunda = respostaFalsa();
+  await handler(req(cabecalho, corpo), segunda.res);
+  assert.equal(segunda.estado.status, 404);
+  assert.equal(chamadas.length, 1);
+});
+
 test('router expõe apenas POST / com o limitador', () => {
   const router = criarAdminBootstrapRouter({ secret: config.bootstrapAdminSecret });
   const rotas = (router as unknown as {
