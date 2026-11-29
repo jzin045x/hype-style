@@ -917,6 +917,14 @@
         }
       }
 
+      @media (min-width: 621px) and (max-width: 900px) {
+        /* Nav e login não cabem lado a lado nesta faixa: gaveta + ações essenciais. */
+        #hs-menu-toggle { display: inline-flex !important; align-items: center !important; min-height: 44px !important; }
+        #hs-header > div > #hs-nav-wrap { display: none !important; }
+        #hs-acoes-header > #hs-header-login,
+        #hs-acoes-header > #hs-header-user { display: none !important; }
+      }
+
       @media (max-width: 620px) {
         #hs-menu-toggle,
         #hs-filtros-toggle { display: inline-flex !important; align-items: center !important; min-height: 44px !important; }
@@ -983,7 +991,11 @@
         #hs-product-card { flex: 1 1 100% !important; }
         #hs-sobre-banner { padding: 24px !important; }
         #hs-sobre-banner > div { max-width: 100% !important; min-width: 0 !important; flex: 1 1 auto !important; }
-        #hs-footer [class*="r-flexDirection-18u37iz"] { flex-direction: column !important; align-items: flex-start !important; }
+        /* IDs estáveis: em produção o RNW troca r-flexDirection-* por classes com hash. */
+        #hs-footer-grid { flex-direction: column !important; align-items: stretch !important; }
+        #hs-footer-grid > * { min-width: 0 !important; }
+        #hs-section-head { flex-direction: column !important; align-items: stretch !important; gap: 12px !important; }
+        #hs-section-head > * { width: 100% !important; min-width: 0 !important; }
         #conteudo-principal [class*="r-minWidth-11v9fek"],
         #conteudo-principal [class*="r-minWidth-ek4qxl"] { min-width: 0 !important; }
 
@@ -998,6 +1010,11 @@
         #hs-acoes-header > #hs-header-cart { min-height: 44px !important; min-width: 44px !important; align-items: center !important; justify-content: center !important; }
         #hs-filtros[data-aberta="1"] { max-height: min(60vh, 460px) !important; overflow-y: auto !important; }
         #hs-redes-posts > div { width: 100% !important; min-width: 0 !important; flex: 1 1 100% !important; }
+        #hs-redes-page { padding-inline: 0 !important; padding-top: 20px !important; padding-bottom: 40px !important; }
+        #hs-redes-card { padding: 18px !important; }
+        #hs-redes-header { flex-direction: column !important; align-items: flex-start !important; gap: 16px !important; }
+        #hs-redes-dados { width: 100% !important; }
+        #hs-redes-usuario { font-size: clamp(24px, 7vw, 34px) !important; }
         #hs-redes-acoes { width: 100% !important; }
         #hs-redes-acoes > div { max-width: 100% !important; padding: 12px 14px !important; }
         #hs-redes-acoes div { white-space: normal !important; }

@@ -211,7 +211,7 @@ function Footer() {
   return (
     <View nativeID="hs-footer" style={s.footer}>
       <View style={s.container}>
-        <View style={s.footerGrid}>
+        <View nativeID="hs-footer-grid" style={s.footerGrid}>
           <View style={s.footerCol}>
             <ThemedLogo size={Number(appearance.footerLogoHeight) > 0 ? Number(appearance.footerLogoHeight) : 54} />
             <Text style={s.footerText}>{slogan}</Text>

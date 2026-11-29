@@ -67,7 +67,7 @@ export function RedeSocialScreen() {
   }
 
   return (
-    <View style={estilos.pagina}>
+    <View nativeID="hs-redes-page" style={estilos.pagina}>
       <TouchableOpacity
         onPress={() => navigate('/sobre')}
         accessibilityLabel="Voltar para a página Sobre a loja"
@@ -76,18 +76,18 @@ export function RedeSocialScreen() {
         <Text style={{ color: C.blueLight, fontSize: 15, fontWeight: '800' as const }}>← Sobre a loja</Text>
       </TouchableOpacity>
 
-      <View style={estilos.cartao}>
+      <View nativeID="hs-redes-card" style={estilos.cartao}>
         <View style={[estilos.faixa, { backgroundColor: rede.cor }]} />
-        <View style={estilos.cabecalho}>
+        <View nativeID="hs-redes-header" style={estilos.cabecalho}>
           <View style={estilos.perfilWrap}>
             <Image source={{ uri: rede.perfil }} style={estilos.perfilImg} resizeMode="cover" accessible={false} />
             <View style={estilos.logoWrap}>
               <Image source={{ uri: rede.icone }} style={estilos.icone} resizeMode="contain" accessible={false} />
             </View>
           </View>
-          <View style={estilos.dados}>
+          <View nativeID="hs-redes-dados" style={estilos.dados}>
             <Text style={estilos.nome}>{rede.nome} · perfil</Text>
-            <Text style={estilos.usuario}>{rede.usuario}</Text>
+            <Text nativeID="hs-redes-usuario" style={estilos.usuario}>{rede.usuario}</Text>
             <Text style={estilos.bio}>{rede.bio}</Text>
             <View style={estilos.numeros}>
               <View>

@@ -105,7 +105,7 @@ export function Field({
 
 export function SectionHead({ eyebrow, title, text }: { eyebrow?: string; title: string; text?: string }) {
   return (
-    <View style={s.sectionHead}>
+    <View nativeID="hs-section-head" style={s.sectionHead}>
       <View style={{ flex: 1 }}>
         {eyebrow ? <Text style={s.eyebrow}>{eyebrow}</Text> : null}
         <Text style={s.sectionTitle}>{title}</Text>
