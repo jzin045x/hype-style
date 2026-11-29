@@ -5,6 +5,28 @@ export interface Category {
   total: number;
 }
 
+export interface AdminCategory {
+  id: number;
+  name: string;
+  slug: string;
+  productCount: number;
+}
+
+export interface Banner {
+  id: number;
+  slot: string;
+  title: string;
+  subtitle: string;
+  imageUrl: string;
+  linkTo: string;
+  active: boolean;
+  startsAt: string | null;
+  endsAt: string | null;
+  sortOrder: number;
+}
+
+export type BannerInput = Omit<Banner, 'id'>;
+
 export interface Brand {
   name: string;
   total: number;
@@ -682,6 +704,29 @@ export const api = {
     return request<{ ok: boolean; url: string }>('/admin/site-config/upload', { method: 'POST', body });
   },
   siteConfigDbStatus: () => request<SiteConfigDbStatus>('/admin/site-config/db-status'),
+  banners: (slot = 'home') => request<Banner[]>(`/banners?slot=${encodeURIComponent(slot)}`),
+  adminCategories: () => request<AdminCategory[]>('/admin/categories'),
+  adminCreateCategory: (name: string, slug?: string) =>
+    request<{ id: number; slug: string }>('/admin/categories', { method: 'POST', body: JSON.stringify({ name, slug }) }),
+  adminUpdateCategory: (id: number, dados: { name?: string; slug?: string }) =>
+    request<{ ok: boolean }>(`/admin/categories/${id}`, { method: 'PUT', body: JSON.stringify(dados) }),
+  adminDeleteCategory: (id: number, targetCategoryId?: number) =>
+    request<{ ok: boolean }>(`/admin/categories/${id}`, {
+      method: 'DELETE', body: JSON.stringify({ targetCategoryId }),
+    }),
+  adminBanners: () => request<Banner[]>('/admin/banners'),
+  adminCreateBanner: (dados: BannerInput) =>
+    request<{ id: number }>('/admin/banners', { method: 'POST', body: JSON.stringify(dados) }),
+  adminUpdateBanner: (id: number, dados: BannerInput) =>
+    request<{ ok: boolean }>(`/admin/banners/${id}`, { method: 'PUT', body: JSON.stringify(dados) }),
+  adminBannerStatus: (id: number, active: boolean) =>
+    request<{ ok: boolean }>(`/admin/banners/${id}/status`, { method: 'PATCH', body: JSON.stringify({ active }) }),
+  adminDeleteBanner: (id: number) => request<{ ok: boolean }>(`/admin/banners/${id}`, { method: 'DELETE' }),
+  adminUploadBanner: (file: File) => {
+    const body = new FormData();
+    body.append('file', file);
+    return request<{ imageUrl: string }>('/admin/banners/upload', { method: 'POST', body });
+  },
   coupons: async () => {
     const lista = await request<CouponRaw[]>('/coupons');
     return lista.map((item): Coupon => {
