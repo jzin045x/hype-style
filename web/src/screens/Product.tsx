@@ -37,7 +37,6 @@ export function ProductScreen() {
   const [activeImage, setActiveImage] = useState('');
   const [favorito, setFavorito] = useState(false);
   const [tamanho, setTamanho] = useState('');
-  const [cor, setCor] = useState('');
   const [erroCompra, setErroCompra] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -52,7 +51,6 @@ export function ProductScreen() {
         setProduct(data);
         setActiveImage('');
         setTamanho('');
-        setCor('');
         setErroCompra('');
         if (user) {
           api.wishlist()
@@ -144,7 +142,6 @@ export function ProductScreen() {
   if (error || !product) return <View style={[s.container, { paddingVertical: 60 }]}><EmptyView title="Produto não encontrado" text={error || 'Este produto não está disponível.'} /></View>;
 
   const tamanhos = (product.sizes ?? '').split(',').map((parte) => parte.trim()).filter(Boolean);
-  const cores = (product.colors ?? '').split(',').map((parte) => parte.trim()).filter(Boolean);
   const buyable = precoDe(product) > 0 && product.stock > 0;
   const buttonTitle = precoDe(product) <= 0
     ? 'Preço a definir'
@@ -198,19 +195,6 @@ export function ProductScreen() {
                     <TouchableOpacity key={opcao} onPress={() => { setTamanho(opcao); setErroCompra(''); }}
                       style={{ borderWidth: 1, borderColor: tamanho === opcao ? C.blue : C.line, borderRadius: 6, paddingVertical: 8, paddingHorizontal: 14 }}>
                       <Text style={{ color: tamanho === opcao ? C.blueLight : C.muted, fontSize: 12, fontWeight: '700' }}>{opcao}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-            ) : null}
-            {cores.length > 0 ? (
-              <View style={{ marginTop: 20 }}>
-                <Text style={s.label}>Cor</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-                  {cores.map((opcao) => (
-                    <TouchableOpacity key={opcao} onPress={() => setCor(opcao)}
-                      style={{ borderWidth: 1, borderColor: cor === opcao ? C.blue : C.line, borderRadius: 6, paddingVertical: 8, paddingHorizontal: 14 }}>
-                      <Text style={{ color: cor === opcao ? C.blueLight : C.muted, fontSize: 12, fontWeight: '700' }}>{opcao}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>

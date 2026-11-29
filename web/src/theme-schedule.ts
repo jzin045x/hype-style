@@ -90,9 +90,9 @@ export function temaParaData(data: Date): AgendaTema | null {
     return { tema: 'pais', ocasiao: 'Dia dos Pais' };
   }
 
-  // Dia dos Filhos (23/09) antes de Setembro Amarelo.
+  // Dia dos Filhos (23/09) antes de 7 de Setembro.
   if (mes === 8 && dia === 23) return { tema: 'filhos', ocasiao: 'Dia dos Filhos' };
-  if (mes === 8) return { tema: 'setembro', ocasiao: 'Setembro Amarelo' };
+  if (mes === 8) return { tema: 'setembro', ocasiao: '7 de Setembro' };
 
   if (mes === 9 && dia === 12) return { tema: 'criancas', ocasiao: 'Dia das Crianças' };
   if (mes === 9 && dia === 31) return { tema: 'hallowen', ocasiao: 'Halloween' };

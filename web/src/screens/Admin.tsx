@@ -1,6 +1,6 @@
 import { createElement, useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { api, imageUrl, money, priceLabel, type AdminCategory, type AdminCoupon, type AdminCouponInput, type AdminHypeFindSearch, type AdminHypeFindSettings, type AdminHypeFindStats, type AdminMeuCatalogoStats, type AdminSummary, type AdminUser, type Banner, type Category, type ImportResult, type OrderDetail, type Product, type ProductImage, type ProductVariantInput, type SiteAsset, type SiteConfigData } from '../api';
+import { api, imageUrl, money, priceLabel, type AdminCategory, type AdminCoupon, type AdminCouponInput, type AdminHypeFindSearch, type AdminHypeFindSettings, type AdminHypeFindStats, type AdminMeuCatalogoStats, type AdminSummary, type AdminUser, type Banner, type Category, type ImportResult, type OrderDetail, type Product, type ProductImage, type SiteAsset, type SiteConfigData } from '../api';
 import { GRUPOS_TEXTO, SLOTS_IMAGEM_HOME, SLOTS_LOGO, TEXTOS_PADRAO, mesclarConteudoEditado, validarTextosSite, type ChaveTexto, type SlotLogo } from '../content-defaults';
 import { bannerInputDoFormulario, bannerVazio, formularioDeBanner, linkBannerValido, textosDaHome, type BannerFormState } from '../adminHelpers';
 import { notificarConteudoAlterado } from '../content';
@@ -73,20 +73,8 @@ function paraFormulario(cupom: AdminCoupon): CouponForm {
 const emptyForm = {
   name: '', categoryId: 0, description: '', price: '', promoPrice: '', sortOrder: '0', stock: '',
   imageUrl: '', badge: '', featured: false, active: true,
-  brand: '', sizes: '', colors: '', status: 'draft' as 'draft' | 'published',
+  brand: '', sizes: '', status: 'draft' as 'draft' | 'published',
 };
-
-function variantesDoProduto(produto: Product): ProductVariantInput[] {
-  if (!produto.variants_json) return [];
-  try {
-    const bruto: unknown = JSON.parse(produto.variants_json);
-    if (!Array.isArray(bruto)) return [];
-    return bruto.filter((item): item is ProductVariantInput =>
-      Boolean(item && typeof item.size === 'string' && typeof item.color === 'string'));
-  } catch {
-    return [];
-  }
-}
 
 export function AdminScreen() {
   const { isAdmin, user } = useAuth();
@@ -117,7 +105,6 @@ export function AdminScreen() {
   const [editing, setEditing] = useState<Product | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState({ ...emptyForm });
-  const [variantesForm, setVariantesForm] = useState<ProductVariantInput[]>([]);
   const [selected, setSelected] = useState<number[]>([]);
   const [importFiles, setImportFiles] = useState<File[]>([]);
   const [importing, setImporting] = useState(false);
@@ -637,7 +624,6 @@ export function AdminScreen() {
   function openNew() {
     setEditing(null);
     setForm({ ...emptyForm, categoryId: categories[0]?.id ?? 0 });
-    setVariantesForm([]);
     setExtraFiles([]);
     setExtraImages([]);
     setFormOpen(true);
@@ -659,10 +645,8 @@ export function AdminScreen() {
       active: Boolean(product.active),
       brand: product.brand ?? '',
       sizes: product.sizes ?? '',
-      colors: product.colors ?? '',
       status: product.status ?? 'published',
     });
-    setVariantesForm(variantesDoProduto(product));
     setExtraFiles([]);
     setExtraImages(product.images ?? []);
     setFormOpen(true);
@@ -695,8 +679,6 @@ export function AdminScreen() {
         active: form.active,
         brand: form.brand.trim() || null,
         sizes: form.sizes.trim() || null,
-        colors: form.colors.trim() || null,
-        variants: variantesForm,
         status: form.status,
       };
       if (editing) await api.adminUpdateProduct(editing.id, data);
@@ -941,22 +923,6 @@ export function AdminScreen() {
         <Field label="Ordem no catálogo" value={form.sortOrder} onChangeText={(v) => set('sortOrder', v)} placeholder="0" keyboardType="numeric" />
         <Field label="Estoque (opcional)" value={form.stock} onChangeText={(v) => set('stock', v)} placeholder="40" keyboardType="numeric" />
         <Field label="Tamanhos" value={form.sizes} onChangeText={(v) => set('sizes', v)} placeholder="Ex.: P, M, G, GG" />
-        <Field label="Cores" value={form.colors} onChangeText={(v) => set('colors', v)} placeholder="Ex.: preto, branco" />
-        <View style={{ marginBottom: 18 }}>
-          <Text style={s.label}>Variantes estruturadas</Text>
-          <Text style={s.mutedText}>Registro estruturado de tamanho, cor e estoque por linha. A vitrine usa os campos Tamanhos/Cores acima; estas linhas ficam salvas no produto.</Text>
-          {variantesForm.map((variante, indice) => (
-            <View key={indice} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-              <View style={{ flex: 1, minWidth: 100 }}><Field label="Tamanho" value={variante.size} onChangeText={(v) => setVariantesForm((atual) => atual.map((item, i) => i === indice ? { ...item, size: v } : item))} /></View>
-              <View style={{ flex: 1, minWidth: 100 }}><Field label="Cor" value={variante.color} onChangeText={(v) => setVariantesForm((atual) => atual.map((item, i) => i === indice ? { ...item, color: v } : item))} /></View>
-              <View style={{ flex: 1, minWidth: 90 }}><Field label="Estoque" value={variante.stock === null || variante.stock === undefined ? '' : String(variante.stock)} onChangeText={(v) => setVariantesForm((atual) => atual.map((item, i) => i === indice ? { ...item, stock: v.trim() ? Number(v) : null } : item))} keyboardType="numeric" /></View>
-              <TouchableOpacity onPress={() => setVariantesForm((atual) => atual.filter((_, i) => i !== indice))} style={{ alignSelf: 'flex-end', paddingBottom: 12 }}>
-                <Text style={{ color: '#FCA5A5', fontSize: 12 }}>Remover</Text>
-              </TouchableOpacity>
-            </View>
-          ))}
-          <Button title="+ Variante" small variant="outline" onPress={() => setVariantesForm((atual) => [...atual, { size: '', color: '', stock: null }])} />
-        </View>
         <Field label="URL da imagem" value={form.imageUrl} onChangeText={(v) => set('imageUrl', v)} placeholder="/assets/produtos/peca.jpg" />
         <Field label="Selo (opcional)" value={form.badge} onChangeText={(v) => set('badge', v)} placeholder="NOVO, DESTAQUE..." />
 

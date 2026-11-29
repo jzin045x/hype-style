@@ -2,12 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSearchParams } from 'react-router-dom';
 import { api, type Brand, type Category, type Product } from '../api';
-import { coresDisponiveis } from '../catalogFilters';
 import { EmptyView, LoadingView, ProductCard } from '../components';
 import { C, s } from '../theme';
 
 const TAMANHOS = ['P', 'M', 'G', 'GG', 'XG'];
-const CORES = ['Preto', 'Branco', 'Azul', 'Dourada', 'Prata'];
 
 // Mesma ordem usada na Home, para manter CATEGORIAS e MARCAS consistentes.
 const ORDEM_CATEGORIAS = ['acessorios', 'bermudas', 'calcas', 'camisetas', 'conjuntos', 'moletons', 'jaquetas', 'tenis', 'importados'];
@@ -43,13 +41,11 @@ export function Catalog({ mode }: { mode?: 'novidades' | 'vestuario' | 'acessori
   const search = params.get('q') ?? '';
   const sort = params.get('ordem') ?? '';
   const size = params.get('tamanho') ?? '';
-  const color = params.get('cor') ?? '';
   const brand = params.get('marca') ?? '';
   const group = mode === 'novidades' ? 'novidades' : mode === 'vestuario' ? 'roupas' : '';
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
-  const [cores, setCores] = useState<string[]>(CORES);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchInput, setSearchInput] = useState(search);
@@ -58,10 +54,6 @@ export function Catalog({ mode }: { mode?: 'novidades' | 'vestuario' | 'acessori
   useEffect(() => {
     api.categories().then(setCategories).catch(() => undefined);
     api.brands().then(setBrands).catch(() => undefined);
-    api.products().then((catalogo) => {
-      const reais = coresDisponiveis(catalogo);
-      if (reais.length) setCores(reais);
-    }).catch(() => undefined);
   }, []);
 
   const categoriasOrdenadas = useMemo(() => {
@@ -81,12 +73,12 @@ export function Catalog({ mode }: { mode?: 'novidades' | 'vestuario' | 'acessori
     let active = true;
     setLoading(true);
     setError('');
-    api.products({ category, q: search, sort, size, color, group, brand })
+    api.products({ category, q: search, sort, size, group, brand })
       .then((data) => { if (active) setProducts(data); })
       .catch((err: Error) => { if (active) setError(err.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [category, search, sort, size, color, group, brand]);
+  }, [category, search, sort, size, group, brand]);
 
   useEffect(() => {
     setSearchInput(search);
@@ -162,8 +154,6 @@ export function Catalog({ mode }: { mode?: 'novidades' | 'vestuario' | 'acessori
           ))}
           <Text style={[s.label, { marginTop: 22, marginBottom: 10 }]}>Tamanho</Text>
           <Chips opcoes={TAMANHOS} atual={size} onSelect={(v) => updateParam('tamanho', v)} />
-          <Text style={[s.label, { marginTop: 10, marginBottom: 10 }]}>Cor</Text>
-          <Chips opcoes={cores} atual={color} onSelect={(v) => updateParam('cor', v)} />
         </View>
 
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -189,15 +179,13 @@ export function Catalog({ mode }: { mode?: 'novidades' | 'vestuario' | 'acessori
             </TouchableOpacity>
           </View>
 
-          {(size || color) ? (
+          {size ? (
             <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
               <Text style={s.mutedText}>Filtros:</Text>
               {size ? <Text style={{ color: C.blueLight }}>{size} </Text> : null}
-              {color ? <Text style={{ color: C.blueLight }}>{color}</Text> : null}
               <TouchableOpacity onPress={() => {
                 const next = new URLSearchParams(params);
                 next.delete('tamanho');
-                next.delete('cor');
                 setParams(next);
               }}>
                 <Text style={{ color: C.muted, textDecorationLine: 'underline' }}>limpar</Text>

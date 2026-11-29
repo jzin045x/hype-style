@@ -467,9 +467,9 @@ export function Home() {
         {loading ? <LoadingView /> : featured.length === 0 ? (
           <EmptyView title={sc('destaques','emptyTitle', text('home.destaquesEmptyTitle'))} text={sc('destaques','emptyText', text('home.destaquesEmptyText'))} />
         ) : (
-          <View style={s.productGrid}>
+          <View nativeID="hs-destaques-grid" style={s.productGrid}>
             {featured.map((product) => (
-              <View key={product.id} style={{ flex: 1, minWidth: 265 }}>
+              <View key={product.id} nativeID="hs-destaques-cell" style={{ flexGrow: 0, flexShrink: 1, flexBasis: 265, width: 265, maxWidth: '100%', minWidth: 0 }}>
                 <ProductCard product={product} showBrand hideBadge />
                 {features.cart !== false ? <Button title="Adicionar" small variant="outline" onPress={() => void addToCart(product)} style={{ marginTop: 12 }} /> : null}
               </View>

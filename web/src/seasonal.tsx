@@ -98,12 +98,12 @@ export const THEMES: Record<ThemeName, ThemeInfo> = {
     badge: 'DIA DOS PAIS',
   },
   setembro: {
-    id: 'setembro', label: 'Setembro Amarelo', emoji: '💛',
+    id: 'setembro', label: '7 de Setembro', emoji: '🇧🇷',
     accent: '#EAB308', accentLight: '#FACC15', bg: '#0A0900',
     surface: '#1C1A10', surface2: '#252214', line: '#3D3520',
     banner: 'rgba(234,179,8,0.12)',
-    bannerTitle: 'SETEMBRO AMARELO', bannerText: 'A vida importa. Cuide-se e vista atitude.',
-    badge: 'SETEMBRO AMARELO',
+    bannerTitle: 'INDEPENDÊNCIA DO BRASIL', bannerText: '7 de Setembro. Celebre com atitude e estilo.',
+    badge: '7 DE SETEMBRO',
   },
   filhos: {
     id: 'filhos', label: 'Dia dos Filhos', emoji: '🧒',
