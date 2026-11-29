@@ -1,7 +1,8 @@
 import { createElement, useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { api, imageUrl, money, priceLabel, type AdminCoupon, type AdminCouponInput, type AdminHypeFindSearch, type AdminHypeFindSettings, type AdminHypeFindStats, type AdminMeuCatalogoStats, type AdminSummary, type AdminUser, type Category, type ImportResult, type OrderDetail, type Product, type ProductImage, type SiteAsset, type SiteConfigData } from '../api';
-import { GRUPOS_TEXTO, SLOTS_IMAGEM_HOME, SLOTS_LOGO, TEXTOS_PADRAO, validarTextosSite, type ChaveTexto, type SlotLogo } from '../content-defaults';
+import { api, imageUrl, money, priceLabel, type AdminCategory, type AdminCoupon, type AdminCouponInput, type AdminHypeFindSearch, type AdminHypeFindSettings, type AdminHypeFindStats, type AdminMeuCatalogoStats, type AdminSummary, type AdminUser, type Banner, type Category, type ImportResult, type OrderDetail, type Product, type ProductImage, type SiteAsset, type SiteConfigData } from '../api';
+import { GRUPOS_TEXTO, SLOTS_IMAGEM_HOME, SLOTS_LOGO, TEXTOS_PADRAO, mesclarConteudoEditado, validarTextosSite, type ChaveTexto, type SlotLogo } from '../content-defaults';
+import { bannerInputDoFormulario, bannerVazio, formularioDeBanner, linkBannerValido, textosDaHome, type BannerFormState } from '../adminHelpers';
 import { notificarConteudoAlterado } from '../content';
 import { notifySiteConfigUpdated } from '../site-config';
 import { Button, EmptyView, Field, LoadingView, StatusPill } from '../components';
@@ -10,7 +11,7 @@ import { useToast } from '../toast';
 import { C, s } from '../theme';
 import { filtrarPorEstoque, LIMITE_ESTOQUE_BAIXO, validarProduto, type FiltroEstoque } from '../adminFilters';
 
-type Tab = 'resumo' | 'produtos' | 'importar' | 'revisao' | 'pedidos' | 'cupons' | 'usuarios' | 'conteudo' | 'config' | 'hypefind' | 'meucatalogo';
+type Tab = 'resumo' | 'produtos' | 'categorias' | 'banners' | 'importar' | 'revisao' | 'pedidos' | 'cupons' | 'usuarios' | 'conteudo' | 'config' | 'hypefind' | 'meucatalogo';
 type AdminOrder = OrderDetail & { customer: string };
 
 type CouponForm = {
@@ -123,6 +124,16 @@ export function AdminScreen() {
   const [siteDbLoading, setSiteDbLoading] = useState(false);
   const blockImageInputRef = useRef<HTMLInputElement | null>(null);
   const [blockImageTarget, setBlockImageTarget] = useState<{ pIdx: number; bIdx: number } | null>(null);
+  const bannerImageInputRef = useRef<HTMLInputElement | null>(null);
+  const [categoriasAdmin, setCategoriasAdmin] = useState<AdminCategory[]>([]);
+  const [categoriaForm, setCategoriaForm] = useState({ name: '', slug: '' });
+  const [categoriaEditando, setCategoriaEditando] = useState<number | null>(null);
+  const [banners, setBanners] = useState<Banner[]>([]);
+  const [bannerForm, setBannerForm] = useState<BannerFormState>({ ...bannerVazio });
+  const [bannerEditando, setBannerEditando] = useState<number | null>(null);
+  const [previewLargura, setPreviewLargura] = useState<number | null>(null);
+  const textosRef = useRef(textosSite);
+  const assetsRef = useRef(assetsSite);
 
   const drafts = products.filter((product) => product.status === 'draft');
   const produtosVisiveis = filtrarPorEstoque(products, filtroEstoque);
@@ -135,8 +146,9 @@ export function AdminScreen() {
     setMeuCatalogoError('');
     try {
       // Cada fonte é independente: a falha de uma API opcional não pode apagar as demais.
-      const [s, p, o, u, c, cp] = await Promise.allSettled([
+      const [s, p, o, u, c, cp, ca, ba] = await Promise.allSettled([
         api.adminSummary(), api.adminProducts(), api.adminOrders(), api.adminUsers(), api.categories(), api.adminCoupons(),
+        api.adminCategories(), api.adminBanners(),
       ]);
       if (s.status === 'fulfilled') setSummary(s.value); else setError((s.reason as Error)?.message || 'Não foi possível carregar o resumo.');
       if (p.status === 'fulfilled') setProducts(p.value); else setError((prev) => prev || 'Não foi possível carregar os produtos.');
@@ -145,6 +157,10 @@ export function AdminScreen() {
       if (c.status === 'fulfilled') setCategories(c.value); else setError((prev) => prev || 'Não foi possível carregar as categorias.');
       // Cupons são opcionais: sem eles o restante do painel continua utilizável.
       if (cp.status === 'fulfilled') setCupons(cp.value);
+      if (ca.status === 'fulfilled') setCategoriasAdmin(ca.value);
+      else setError((prev) => prev || (ca.reason as Error)?.message || 'Não foi possível carregar as categorias administradas.');
+      if (ba.status === 'fulfilled') setBanners(ba.value);
+      else setError((prev) => prev || (ba.reason as Error)?.message || 'Não foi possível carregar os banners.');
     } finally {
       setLoading(false);
     }
@@ -166,21 +182,25 @@ export function AdminScreen() {
   const carregarConteudo = useCallback(async () => {
     try {
       const dados = await api.content();
-      setTextosSite(dados.texts ?? {});
-      setAssetsSite(dados.assets ?? []);
+      textosRef.current = dados.texts ?? {};
+      assetsRef.current = dados.assets ?? [];
+      setTextosSite(textosRef.current);
+      setAssetsSite(assetsRef.current);
     } catch {
       // Sem conexão, os valores padrão continuam valendo.
     }
   }, []);
 
   useEffect(() => { void carregarConteudo(); }, [carregarConteudo]);
+  useEffect(() => { textosRef.current = textosSite; }, [textosSite]);
+  useEffect(() => { assetsRef.current = assetsSite; }, [assetsSite]);
 
   const carregarSiteConfig = useCallback(async () => {
     setSiteCfgLoading(true);
     setSiteCfgError('');
     try {
       const dados = await api.adminSiteConfig();
-      setSiteCfg(dados.draft ?? dados.config ?? {});
+      setSiteCfg(mesclarConteudoEditado(dados.draft ?? dados.config ?? {}, textosRef.current, assetsRef.current));
       setSiteCfgHistory(dados.history ?? []);
     } catch (err) {
       const mensagem = (err as Error).message || 'Não foi possível carregar as configurações.';
@@ -206,11 +226,22 @@ export function AdminScreen() {
 
   useEffect(() => { if (isAdmin) void carregarSiteConfig(); }, [isAdmin, carregarSiteConfig]);
   useEffect(() => { if (isAdmin && tab === 'config') void carregarDbStatus(); }, [isAdmin, tab, carregarDbStatus]);
+  useEffect(() => { if (isAdmin && tab === 'config') void carregarSiteConfig(); }, [isAdmin, tab, carregarSiteConfig]);
 
-  async function salvarSiteConfig(publicar = false) {
-    if (!siteCfg || siteCfgSaving) return;
+  async function salvarSiteConfig(publicar = false): Promise<boolean> {
+    if (!siteCfg || siteCfgSaving) return false;
     setSiteCfgSaving(true);
     try {
+      // A Central e a aba Conteúdo usam a mesma fonte: grava os textos mapeados antes da config.
+      const textos = textosDaHome(siteCfg);
+      if (Object.keys(textos).length) {
+        const invalido = validarTextosSite(textos);
+        if (invalido) { show(invalido, true); return false; }
+        await api.saveContent(textos);
+        textosRef.current = { ...textosRef.current, ...textos };
+        setTextosSite(textosRef.current);
+        notificarConteudoAlterado();
+      }
       await api.saveSiteConfig(siteCfg);
       if (publicar) {
         await api.publishSiteConfig();
@@ -220,10 +251,142 @@ export function AdminScreen() {
         show('Rascunho salvo.');
       }
       await carregarSiteConfig();
+      return true;
     } catch (err) {
-      show((err as Error).message);
+      show((err as Error).message, true);
+      return false;
     } finally {
       setSiteCfgSaving(false);
+    }
+  }
+
+  async function abrirPreview(largura: number) {
+    if (previewLargura !== null) { setPreviewLargura(largura); return; }
+    if (await salvarSiteConfig(false)) setPreviewLargura(largura);
+  }
+
+  async function recarregarAdmin() {
+    const [cats, produtos, bannersSalvos] = await Promise.allSettled([
+      api.adminCategories(), api.adminProducts(), api.adminBanners(),
+    ]);
+    if (cats.status === 'fulfilled') setCategoriasAdmin(cats.value);
+    if (produtos.status === 'fulfilled') setProducts(produtos.value);
+    if (bannersSalvos.status === 'fulfilled') setBanners(bannersSalvos.value);
+  }
+
+  function limparCategoria() {
+    setCategoriaEditando(null);
+    setCategoriaForm({ name: '', slug: '' });
+  }
+
+  function editarCategoria(cat: AdminCategory) {
+    setCategoriaEditando(cat.id);
+    setCategoriaForm({ name: cat.name, slug: cat.slug });
+  }
+
+  async function salvarCategoria() {
+    const name = categoriaForm.name.trim();
+    if (name.length < 2) { show('Informe um nome com pelo menos 2 caracteres.', true); return; }
+    const slug = categoriaForm.slug.trim() || undefined;
+    try {
+      if (categoriaEditando) await api.adminUpdateCategory(categoriaEditando, { name, slug });
+      else await api.adminCreateCategory(name, slug);
+      show('Categoria salva.');
+      limparCategoria();
+      await recarregarAdmin();
+    } catch (err) {
+      show((err as Error).message, true);
+    }
+  }
+
+  async function excluirCategoria(cat: AdminCategory) {
+    if (!window.confirm(`Excluir a categoria "${cat.name}"?`)) return;
+    let targetCategoryId: number | undefined;
+    if (cat.productCount > 0) {
+      const resposta = window.prompt(
+        `Esta categoria tem ${cat.productCount} produto(s). Informe o ID da categoria que receberá esses produtos:`,
+      );
+      if (!resposta) return;
+      targetCategoryId = Number(resposta.trim());
+      if (!Number.isInteger(targetCategoryId) || targetCategoryId <= 0) {
+        show('Informe um ID de categoria válido.', true);
+        return;
+      }
+    }
+    try {
+      await api.adminDeleteCategory(cat.id, targetCategoryId);
+      show('Categoria excluída.');
+      if (categoriaEditando === cat.id) limparCategoria();
+      await recarregarAdmin();
+    } catch (err) {
+      show((err as Error).message, true);
+    }
+  }
+
+  function limparBanner() {
+    setBannerEditando(null);
+    setBannerForm({ ...bannerVazio });
+  }
+
+  function setBannerCampo<K extends keyof BannerFormState>(campo: K, valor: BannerFormState[K]) {
+    setBannerForm((atual) => ({ ...atual, [campo]: valor }));
+  }
+
+  function editarBanner(banner: Banner) {
+    setBannerEditando(banner.id);
+    setBannerForm(formularioDeBanner(banner));
+  }
+
+  async function salvarBanner() {
+    const titulo = bannerForm.title.trim();
+    if (!titulo) { show('Informe o título do banner.', true); return; }
+    if (!linkBannerValido(bannerForm.linkTo.trim())) {
+      show('O link do banner deve ser uma rota interna (ex.: /catalogo).', true);
+      return;
+    }
+    const dados = { ...bannerInputDoFormulario(bannerForm), title: titulo };
+    try {
+      if (bannerEditando) await api.adminUpdateBanner(bannerEditando, dados);
+      else await api.adminCreateBanner(dados);
+      show('Banner salvo.');
+      limparBanner();
+      await recarregarAdmin();
+    } catch (err) {
+      show((err as Error).message, true);
+    }
+  }
+
+  async function enviarImagemBanner(evento: ChangeEvent<HTMLInputElement>) {
+    const arquivo = evento.target.files?.[0];
+    evento.target.value = '';
+    if (!arquivo) return;
+    try {
+      const resposta = await api.adminUploadBanner(arquivo);
+      setBannerForm((atual) => ({ ...atual, imageUrl: resposta.imageUrl }));
+      show('Imagem enviada. Salve o banner para aplicar.');
+    } catch (err) {
+      show((err as Error).message, true);
+    }
+  }
+
+  async function alternarBanner(banner: Banner) {
+    try {
+      await api.adminBannerStatus(banner.id, !banner.active);
+      await recarregarAdmin();
+    } catch (err) {
+      show((err as Error).message, true);
+    }
+  }
+
+  async function excluirBanner(banner: Banner) {
+    if (!window.confirm(`Excluir o banner "${banner.title}"?`)) return;
+    try {
+      await api.adminDeleteBanner(banner.id);
+      show('Banner excluído.');
+      if (bannerEditando === banner.id) limparBanner();
+      await recarregarAdmin();
+    } catch (err) {
+      show((err as Error).message, true);
     }
   }
 
@@ -800,6 +963,8 @@ export function AdminScreen() {
     { id: 'conteudo', label: 'Conteúdo' },
     { id: 'config', label: 'Central' },
     { id: 'produtos', label: 'Produtos' },
+    { id: 'categorias', label: 'Categorias' },
+    { id: 'banners', label: 'Banners' },
     { id: 'importar', label: 'Importar fotos' },
     { id: 'revisao', label: `Revisão (${drafts.length})` },
     { id: 'pedidos', label: 'Pedidos' },
@@ -849,11 +1014,113 @@ export function AdminScreen() {
         </View>
       ) : null}
 
+      {!loading && tab === 'categorias' ? (
+        <View style={{ gap: 18 }}>
+          <Text style={s.pageText}>Cadastre, renomeie e exclua categorias. Se uma categoria tiver produtos, informe a categoria destino na exclusão; nenhum produto é apagado.</Text>
+          <View style={[s.table, { padding: 18, gap: 12 }]}>
+            <Text style={[s.footerTitle, { marginBottom: 0 }]}>{categoriaEditando ? 'Editar categoria' : 'Nova categoria'}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+              <View style={{ flex: 1, minWidth: 220 }}><Field label="Nome" value={categoriaForm.name} onChangeText={(valor) => setCategoriaForm((atual) => ({ ...atual, name: valor }))} placeholder="Ex.: Tênis" /></View>
+              <View style={{ flex: 1, minWidth: 220 }}><Field label="Slug (opcional)" value={categoriaForm.slug} onChangeText={(valor) => setCategoriaForm((atual) => ({ ...atual, slug: valor }))} placeholder="tenis" /></View>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Button title={categoriaEditando ? 'Salvar alterações' : 'Criar categoria'} small onPress={() => void salvarCategoria()} disabled={categoriaForm.name.trim().length < 2} />
+              {categoriaEditando ? <Button title="Cancelar" small variant="outline" onPress={limparCategoria} /> : null}
+            </View>
+          </View>
+          <ScrollView horizontal>
+            <View style={[s.table, { minWidth: 560 }]}>
+              <View style={s.tableHead}>
+                <Text style={[s.th, { flex: 1 }]}>Nome</Text>
+                <Text style={[s.th, { flex: 1 }]}>Slug</Text>
+                <Text style={[s.th, { flex: 0.6 }]}>Produtos</Text>
+                <Text style={[s.th, { flex: 1 }]}>Ações</Text>
+              </View>
+              {categoriasAdmin.map((cat) => (
+                <View key={cat.id} style={s.tableRow}>
+                  <Text style={[s.td, { flex: 1, fontWeight: '700' }]}>{cat.name}</Text>
+                  <Text style={[s.td, { flex: 1, color: C.muted }]}>{cat.slug}</Text>
+                  <Text style={[s.td, { flex: 0.6 }]}>{cat.productCount}</Text>
+                  <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                    <TouchableOpacity onPress={() => editarCategoria(cat)}><Text style={{ color: C.blueLight, fontSize: 11 }}>Editar</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => void excluirCategoria(cat)}><Text style={{ color: '#FCA5A5', fontSize: 11 }}>Excluir</Text></TouchableOpacity>
+                  </View>
+                </View>
+              ))}
+              {categoriasAdmin.length === 0 ? <View style={{ padding: 30 }}><Text style={s.mutedText}>Nenhuma categoria cadastrada.</Text></View> : null}
+            </View>
+          </ScrollView>
+        </View>
+      ) : null}
+
+      {!loading && tab === 'banners' ? (
+        <View style={{ gap: 18 }}>
+          <Text style={s.pageText}>Banners exibidos na Home. A imagem pode ser enviada aqui ou informada por URL; o link deve ser uma rota interna do site. Desative um banner sem excluí-lo.</Text>
+          <View style={[s.table, { padding: 18, gap: 12 }]}>
+            <Text style={[s.footerTitle, { marginBottom: 0 }]}>{bannerEditando ? 'Editar banner' : 'Novo banner'}</Text>
+            {createElement('input', {
+              ref: bannerImageInputRef,
+              type: 'file',
+              accept: 'image/png,image/jpeg,image/webp,image/gif',
+              style: { display: 'none' },
+              onChange: (evento: ChangeEvent<HTMLInputElement>) => void enviarImagemBanner(evento),
+            })}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+              <View style={{ flex: 1, minWidth: 200 }}><Field label="Título" value={bannerForm.title} onChangeText={(valor) => setBannerCampo('title', valor)} placeholder="DROP EXCLUSIVO" /></View>
+              <View style={{ flex: 1, minWidth: 200 }}><Field label="Subtítulo" value={bannerForm.subtitle} onChangeText={(valor) => setBannerCampo('subtitle', valor)} /></View>
+              <View style={{ flex: 1, minWidth: 180 }}><Field label="Slot" value={bannerForm.slot} onChangeText={(valor) => setBannerCampo('slot', valor)} placeholder="home" /></View>
+              <View style={{ flex: 1, minWidth: 140 }}><Field label="Ordem" value={bannerForm.sortOrder} onChangeText={(valor) => setBannerCampo('sortOrder', valor)} keyboardType="numeric" /></View>
+              <View style={{ flex: 2, minWidth: 260 }}><Field label="Link interno" value={bannerForm.linkTo} onChangeText={(valor) => setBannerCampo('linkTo', valor)} placeholder="/catalogo" /></View>
+              <View style={{ flex: 1, minWidth: 180 }}><Field label="Início (AAAA-MM-DD)" value={bannerForm.startsAt} onChangeText={(valor) => setBannerCampo('startsAt', valor)} placeholder="2026-01-01" /></View>
+              <View style={{ flex: 1, minWidth: 180 }}><Field label="Fim (AAAA-MM-DD)" value={bannerForm.endsAt} onChangeText={(valor) => setBannerCampo('endsAt', valor)} placeholder="2026-12-31" /></View>
+              <View style={{ flex: 2, minWidth: 260 }}><Field label="Imagem (URL)" value={bannerForm.imageUrl} onChangeText={(valor) => setBannerCampo('imageUrl', valor)} /></View>
+            </View>
+            {bannerForm.imageUrl ? <Image source={{ uri: imageUrl(bannerForm.imageUrl) }} style={{ width: '100%', maxWidth: 320, height: 140, borderRadius: 8, backgroundColor: C.surface }} resizeMode="cover" /> : null}
+            <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+              <Button title="Enviar imagem" small variant="outline" onPress={() => bannerImageInputRef.current?.click()} />
+              <TouchableOpacity onPress={() => setBannerCampo('active', !bannerForm.active)}>
+                <Text style={{ color: bannerForm.active ? '#86EFAC' : C.muted, fontSize: 13 }}>{bannerForm.active ? '☑ Ativo' : '☐ Inativo'}</Text>
+              </TouchableOpacity>
+              <Button title={bannerEditando ? 'Salvar alterações' : 'Criar banner'} small onPress={() => void salvarBanner()} disabled={!bannerForm.title.trim()} />
+              <Button title="Cancelar" small variant="outline" onPress={limparBanner} />
+            </View>
+          </View>
+          <ScrollView horizontal>
+            <View style={[s.table, { minWidth: 820 }]}>
+              <View style={s.tableHead}>
+                <Text style={[s.th, { flex: 1.2 }]}>Banner</Text>
+                <Text style={[s.th, { flex: 0.7 }]}>Slot</Text>
+                <Text style={[s.th, { flex: 0.6 }]}>Ordem</Text>
+                <Text style={[s.th, { flex: 1 }]}>Validade</Text>
+                <Text style={[s.th, { flex: 0.6 }]}>Status</Text>
+                <Text style={[s.th, { flex: 1 }]}>Ações</Text>
+              </View>
+              {banners.map((banner) => (
+                <View key={banner.id} style={s.tableRow}>
+                  <Text style={[s.td, { flex: 1.2, fontWeight: '700' }]} numberOfLines={1}>{banner.title}</Text>
+                  <Text style={[s.td, { flex: 0.7 }]}>{banner.slot}</Text>
+                  <Text style={[s.td, { flex: 0.6 }]}>{banner.sortOrder}</Text>
+                  <Text style={[s.td, { flex: 1, color: C.muted }]}>{banner.startsAt ?? 'início'} → {banner.endsAt ?? 'sem fim'}</Text>
+                  <Text style={[s.td, { flex: 0.6, color: banner.active ? '#86EFAC' : '#FCA5A5' }]}>{banner.active ? 'Ativo' : 'Inativo'}</Text>
+                  <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                    <TouchableOpacity onPress={() => editarBanner(banner)}><Text style={{ color: C.blueLight, fontSize: 11 }}>Editar</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => void alternarBanner(banner)}><Text style={{ color: C.blueLight, fontSize: 11 }}>{banner.active ? 'Desativar' : 'Ativar'}</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => void excluirBanner(banner)}><Text style={{ color: '#FCA5A5', fontSize: 11 }}>Excluir</Text></TouchableOpacity>
+                  </View>
+                </View>
+              ))}
+              {banners.length === 0 ? <View style={{ padding: 30 }}><Text style={s.mutedText}>Nenhum banner cadastrado.</Text></View> : null}
+            </View>
+          </ScrollView>
+        </View>
+      ) : null}
+
       {!loading && tab === 'conteudo' ? (
         <View style={{ gap: 22 }}>
           <Text style={s.pageText}>
-            Edite os textos da loja e personalize as imagens. Para reposicionar, arraste o quadrado
-            da imagem até o lugar desejado: a posição é salva automaticamente.
+            Fonte oficial dos textos da Home: o que você edita aqui (ou na Central) é gravado em site_content e aparece no site.
+            Para reposicionar o logo, arraste o quadrado da imagem até o lugar desejado: a posição é salva automaticamente.
+            A posição vale somente para o cabeçalho; o rodapé mantém o tamanho configurado.
           </Text>
 
           {GRUPOS_TEXTO.map((grupo) => (
@@ -1056,7 +1323,7 @@ export function AdminScreen() {
 
       {!loading && tab === 'config' ? (
         <View style={{ gap: 22 }}>
-          <Text style={s.pageText}>Central de comando: edite configurações da loja e publique no site. "Salvar rascunho" guarda sem publicar; "Publicar" aplica para todos os visitantes. Se houver imagem enviada na aba Conteúdo para o mesmo slot, ela prevalece sobre a URL desta aba.</Text>
+          <Text style={s.pageText}>Central de comando: edite configurações da loja e publique no site. "Salvar rascunho" guarda sem publicar; "Publicar" aplica para todos os visitantes. Os textos mapeados das seções são espelhados na aba Conteúdo (site_content) ao salvar; use o preview para conferir antes de publicar. Se houver imagem enviada na aba Conteúdo para o mesmo slot, ela prevalece sobre a URL desta aba.</Text>
           {createElement('input', {
             ref: blockImageInputRef,
             type: 'file',
@@ -1111,6 +1378,8 @@ export function AdminScreen() {
                         <View style={{ flex: 1, minWidth: 220 }}><Field label="Telefone" value={String(store.phone ?? '')} onChangeText={(v) => setCfg(['store','phone'], v)} /></View>
                         <View style={{ flex: 1, minWidth: 220 }}><Field label="WhatsApp" value={String(store.whatsapp ?? '')} onChangeText={(v) => setCfg(['store','whatsapp'], v)} /></View>
                         <View style={{ flex: 1, minWidth: 220 }}><Field label="Cidade" value={String(store.city ?? '')} onChangeText={(v) => setCfg(['store','city'], v)} /></View>
+                        <View style={{ flex: 1, minWidth: 220 }}><Field label="Endereço" value={String(store.address ?? '')} onChangeText={(v) => setCfg(['store','address'], v)} /></View>
+                        <View style={{ flex: 1, minWidth: 220 }}><Field label="CNPJ" value={String(store.cnpj ?? '')} onChangeText={(v) => setCfg(['store','cnpj'], v)} /></View>
                       </View>
                     </View>
 
@@ -1454,9 +1723,9 @@ export function AdminScreen() {
 
                     <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
                       <Button title={siteCfgSaving ? 'Salvando...' : 'Salvar rascunho'} small variant="outline" onPress={() => void salvarSiteConfig(false)} disabled={siteCfgSaving} />
-                      <Button title="Preview Desktop" small variant="outline" onPress={() => window.open('/?preview=draft', 'hs-preview-desktop', 'noopener,noreferrer,width=1280,height=800')} />
-                      <Button title="Preview Tablet" small variant="outline" onPress={() => window.open('/?preview=draft', 'hs-preview-tablet', 'noopener,noreferrer,width=820,height=1024')} />
-                      <Button title="Preview Celular" small variant="outline" onPress={() => window.open('/?preview=draft', 'hs-preview-mobile', 'noopener,noreferrer,width=390,height=844')} />
+                      <Button title="Preview Desktop" small variant="outline" onPress={() => void abrirPreview(1280)} />
+                      <Button title="Preview Tablet" small variant="outline" onPress={() => void abrirPreview(768)} />
+                      <Button title="Preview Celular" small variant="outline" onPress={() => void abrirPreview(390)} />
                       <Button title={siteCfgSaving ? 'Publicando...' : 'Publicar no site'} small onPress={() => { if (window.confirm('Publicar alterações para todos os visitantes?')) void salvarSiteConfig(true); }} disabled={siteCfgSaving} />
                       <Button title="Descartar alterações" small variant="outline" onPress={() => { if (window.confirm('Descartar alterações locais e recarregar o rascunho do servidor?')) void carregarSiteConfig(); }} disabled={siteCfgSaving || siteCfgLoading} />
                     </View>
@@ -1963,6 +2232,33 @@ export function AdminScreen() {
             </View>
           ) : !meuCatalogoError ? <LoadingView label="Carregando estatísticas do Meu Catálogo..." /> : null}
         </View>
+      ) : null}
+      {previewLargura !== null ? createElement('div', {
+        nativeID: 'hs-preview-modal',
+        style: { position: 'fixed', inset: 0, zIndex: 1000, backgroundColor: 'rgba(2,6,23,0.92)', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 },
+      },
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <Text style={{ color: C.white, fontWeight: '800', flex: 1 }}>Preview do rascunho — {previewLargura}px</Text>
+          <Text style={{ color: C.muted, fontSize: 11, flexBasis: '100%' }}>Textos e imagens já salvos aparecem aqui; alterações ainda não salvas não aparecem.</Text>
+          {([1280, 768, 390] as const).map((largura) => (
+            <TouchableOpacity key={largura} onPress={() => setPreviewLargura(largura)}>
+              <Text style={{ color: previewLargura === largura ? C.blueLight : C.muted, fontWeight: '800' }}>
+                {largura === 1280 ? 'Desktop' : largura === 768 ? 'Tablet' : 'Celular'}
+              </Text>
+            </TouchableOpacity>
+          ))}
+          <TouchableOpacity onPress={() => setPreviewLargura(null)}>
+            <Text style={{ color: '#FCA5A5', fontWeight: '800' }}>Fechar</Text>
+          </TouchableOpacity>
+        </View>,
+        <View style={{ flex: 1, alignItems: 'center', overflow: 'hidden' }}>
+          {createElement('iframe', {
+            nativeID: 'hs-preview-frame',
+            src: '/?preview=draft',
+            title: 'Preview do site',
+            style: { width: '100%', maxWidth: previewLargura, height: '100%', border: 0, backgroundColor: '#050A14' },
+          })}
+        </View>,
       ) : null}
     </View>
   );

@@ -19,4 +19,5 @@ graphify-out/
 _cadastro-marcas/
 .vscode/
 .opencode/
+.superpowers/
 database/heidi-integration.sql

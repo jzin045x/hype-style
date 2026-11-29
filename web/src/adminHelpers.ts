@@ -1,4 +1,4 @@
-import type { SiteAsset, SiteConfigData } from './api.ts';
+import type { Banner, BannerInput, SiteAsset, SiteConfigData } from './api.ts';
 import { MAPA_TEXTOS_HOME } from './content-defaults.ts';
 
 /** Estilo da posição definida no Admin; vazio mantém o layout original. */
@@ -27,4 +27,43 @@ export function textosDaHome(config: SiteConfigData): Record<string, string> {
 
 export function linkBannerValido(valor: string): boolean {
   return !valor || /^\/(?!\/)[^\s\u0000-\u001F\u007F\\]*$/.test(valor);
+}
+
+export interface BannerFormState {
+  title: string;
+  subtitle: string;
+  imageUrl: string;
+  linkTo: string;
+  slot: string;
+  sortOrder: string;
+  startsAt: string;
+  endsAt: string;
+  active: boolean;
+}
+
+export const bannerVazio: BannerFormState = {
+  title: '', subtitle: '', imageUrl: '', linkTo: '', slot: 'home',
+  sortOrder: '0', startsAt: '', endsAt: '', active: false,
+};
+
+export function bannerInputDoFormulario(form: BannerFormState): BannerInput {
+  return {
+    slot: form.slot.trim() || 'home',
+    title: form.title.trim(),
+    subtitle: form.subtitle.trim(),
+    imageUrl: form.imageUrl.trim(),
+    linkTo: form.linkTo.trim(),
+    active: form.active,
+    startsAt: form.startsAt.trim() || null,
+    endsAt: form.endsAt.trim() || null,
+    sortOrder: Number(form.sortOrder) || 0,
+  };
+}
+
+export function formularioDeBanner(banner: Banner): BannerFormState {
+  return {
+    title: banner.title, subtitle: banner.subtitle, imageUrl: banner.imageUrl,
+    linkTo: banner.linkTo, slot: banner.slot, sortOrder: String(banner.sortOrder),
+    startsAt: banner.startsAt ?? '', endsAt: banner.endsAt ?? '', active: banner.active,
+  };
 }

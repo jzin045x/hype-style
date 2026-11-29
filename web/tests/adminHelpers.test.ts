@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { linkBannerValido, posicaoLogo, textosDaHome } from '../src/adminHelpers.ts';
+import { bannerInputDoFormulario, bannerVazio, formularioDeBanner, linkBannerValido, posicaoLogo, textosDaHome } from '../src/adminHelpers.ts';
 
 test('posicaoLogo devolve estilo vazio quando o slot nunca foi posicionado', () => {
   assert.deepEqual(posicaoLogo(undefined), {});
@@ -39,4 +39,26 @@ test('linkBannerValido aceita rotas internas e rejeita protocolos', () => {
   assert.equal(linkBannerValido('//evil.com'), false);
   assert.equal(linkBannerValido('javascript:alert(1)'), false);
   assert.equal(linkBannerValido(''), true);
+});
+
+test('bannerInputDoFormulario normaliza datas vazias, ordem e slot', () => {
+  const entrada = bannerInputDoFormulario({
+    ...bannerVazio, title: 'DROP', linkTo: '/catalogo', sortOrder: '3', active: true,
+  });
+  assert.deepEqual(entrada, {
+    slot: 'home', title: 'DROP', subtitle: '', imageUrl: '', linkTo: '/catalogo',
+    active: true, startsAt: null, endsAt: null, sortOrder: 3,
+  });
+});
+
+test('formularioDeBanner converte banner salvo de volta para o formulario', () => {
+  const form = formularioDeBanner({
+    id: 5, slot: 'home', title: 'DROP', subtitle: 'Exclusivo', imageUrl: '', linkTo: '/catalogo',
+    active: true, startsAt: null, endsAt: null, sortOrder: 2,
+  });
+  assert.equal(form.title, 'DROP');
+  assert.equal(form.sortOrder, '2');
+  assert.equal(form.startsAt, '');
+  assert.equal(form.endsAt, '');
+  assert.equal(form.active, true);
 });
