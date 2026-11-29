@@ -20,6 +20,8 @@ import { adminCouponsRouter } from './routes/admin-coupons.js';
 import { adminSiteContentRouter, siteContentRouter } from './routes/site-content.js';
 import { adminSiteConfigRouter, siteConfigRouter } from './routes/site-config.js';
 import { adminCategoriesRouter } from './routes/admin-categories.js';
+import { bannersRouter } from './routes/banners.js';
+import { adminBannersRouter } from './routes/admin-banners.js';
 import { config } from './config.js';
 import { limitar } from './middleware/rate-limit.js';
 import './types.js';
@@ -99,6 +101,8 @@ app.use('/api/admin', adminSiteContentRouter);
 app.use('/api', siteConfigRouter);
 app.use('/api/admin', adminSiteConfigRouter);
 app.use('/api/admin', adminCategoriesRouter);
+app.use('/api', bannersRouter);
+app.use('/api/admin', adminBannersRouter);
 
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'Rota não encontrada.' });
