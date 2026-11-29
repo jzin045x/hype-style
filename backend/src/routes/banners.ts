@@ -20,9 +20,19 @@ export const bannerSchema = z.object({
 });
 export const bannerStatusSchema = z.object({ active: z.boolean() });
 
-export function dataSql(valor: string | null | undefined): string | null {
-  if (!valor) return null;
-  const texto = valor.trim().replace('T', ' ');
+function textoData(valor: unknown): string | null {
+  if (valor === null || valor === undefined || valor === '') return null;
+  if (valor instanceof Date) {
+    const dois = (n: number) => String(n).padStart(2, '0');
+    return `${valor.getUTCFullYear()}-${dois(valor.getUTCMonth() + 1)}-${dois(valor.getUTCDate())} `
+      + `${dois(valor.getUTCHours())}:${dois(valor.getUTCMinutes())}:${dois(valor.getUTCSeconds())}`;
+  }
+  return String(valor);
+}
+
+export function dataSql(valor: unknown): string | null {
+  const texto = textoData(valor)?.trim().replace('T', ' ').replace(/\.\d{3}Z?$/, '').replace(/Z$/, '');
+  if (!texto) return null;
   return /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(:\d{2})?)?$/.test(texto)
     ? (texto.length === 10 ? `${texto} 00:00:00` : texto.length === 16 ? `${texto}:00` : texto)
     : null;
@@ -37,7 +47,7 @@ export function paraBanner(r: BannerRow) {
   return {
     id: Number(r.id), slot: r.slot, title: r.title, subtitle: r.subtitle,
     imageUrl: r.image_url, linkTo: r.link_to, active: Boolean(r.active),
-    startsAt: r.starts_at, endsAt: r.ends_at, sortOrder: Number(r.sort_order),
+    startsAt: dataSql(r.starts_at), endsAt: dataSql(r.ends_at), sortOrder: Number(r.sort_order),
   };
 }
 
@@ -50,7 +60,9 @@ bannersRouter.get('/banners', async (req, res) => {
       ? req.query.slot
       : 'home';
     const buscar = () => query<BannerRow[]>(
-      `SELECT id, slot, title, subtitle, image_url, link_to, active, starts_at, ends_at, sort_order
+      `SELECT id, slot, title, subtitle, image_url, link_to, active,
+        DATE_FORMAT(starts_at, '%Y-%m-%d %H:%i:%s') AS starts_at,
+        DATE_FORMAT(ends_at, '%Y-%m-%d %H:%i:%s') AS ends_at, sort_order
        FROM banners
        WHERE active = 1 AND slot = :slot
          AND (starts_at IS NULL OR starts_at <= NOW())

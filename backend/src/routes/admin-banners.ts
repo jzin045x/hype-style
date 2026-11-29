@@ -5,7 +5,7 @@ import type { RowDataPacket } from 'mysql2';
 import { query } from '../db.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { garantirTabelaBanners } from '../banners-schema.js';
-import { removeSiteImage, safeExtension, saveSiteImage } from '../uploads.js';
+import { safeExtension, saveSiteImage } from '../uploads.js';
 import { bannerSchema, bannerStatusSchema, dataSql, paraBanner, type BannerRow } from './banners.js';
 
 export const adminBannersRouter = Router();
@@ -20,7 +20,12 @@ const idValido = (valor: string) => {
 adminBannersRouter.get('/banners', async (_req, res) => {
   try {
     await garantirTabelaBanners();
-    const banners = await query<BannerRow[]>('SELECT * FROM banners ORDER BY sort_order ASC, id ASC');
+    const banners = await query<BannerRow[]>(
+      `SELECT id, slot, title, subtitle, image_url, link_to, active,
+        DATE_FORMAT(starts_at, '%Y-%m-%d %H:%i:%s') AS starts_at,
+        DATE_FORMAT(ends_at, '%Y-%m-%d %H:%i:%s') AS ends_at, sort_order
+       FROM banners ORDER BY sort_order ASC, id ASC`,
+    );
     res.json(banners.map(paraBanner));
   } catch (error) {
     console.error('Erro ao listar banners no admin:', error);
@@ -78,9 +83,7 @@ adminBannersRouter.put('/banners/:id', async (req, res) => {
         endsAt: dataSql(data.endsAt),
       },
     );
-    if (atual[0].image_url && atual[0].image_url !== data.imageUrl) {
-      await removeSiteImage(atual[0].image_url);
-    }
+    // shortcut: imagens não são apagadas; o mesmo arquivo pode ser usado por outro banner ou slot.
     res.json({ ok: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -131,7 +134,6 @@ adminBannersRouter.delete('/banners/:id', async (req, res) => {
       return;
     }
     await query('DELETE FROM banners WHERE id = :id', { id });
-    await removeSiteImage(atual[0].image_url ?? '');
     res.json({ ok: true });
   } catch (error) {
     console.error('Erro ao excluir banner:', error);

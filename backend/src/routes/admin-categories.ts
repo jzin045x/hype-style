@@ -142,8 +142,10 @@ adminCategoriesRouter.delete('/categories/:id', async (req, res) => {
     }
     const cupons = await connection.execute(
       `SELECT COUNT(*) AS total FROM coupons
-       WHERE eligible_categories IS NOT NULL AND JSON_CONTAINS(eligible_categories, JSON_QUOTE(:idStr)) > 0`,
-      { idStr: String(id) },
+       WHERE eligible_categories IS NOT NULL
+         AND (JSON_CONTAINS(eligible_categories, :idNum) > 0
+              OR JSON_CONTAINS(eligible_categories, JSON_QUOTE(:idStr)) > 0)`,
+      { idNum: id, idStr: String(id) },
     );
     if (Number((cupons[0] as CountRow[])[0]?.total ?? 0) > 0) {
       await connection.rollback();

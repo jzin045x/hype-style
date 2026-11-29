@@ -58,6 +58,20 @@ async function servidor() {
   return { base: `http://127.0.0.1:${endereco.port}`, server };
 }
 
+const { dataSql, paraBanner } = await import('../src/routes/banners.js');
+
+test('banners: datas lidas do banco sobrevivem a uma edição', () => {
+  const linha = {
+    id: 5, slot: 'home', title: 'DROP', subtitle: '', image_url: '', link_to: '/catalogo',
+    active: 1, starts_at: new Date('2026-05-01T00:00:00Z'), ends_at: new Date('2026-05-31T00:00:00Z'), sort_order: 0,
+  };
+  const banner = paraBanner(linha as never);
+  assert.equal(banner.startsAt, '2026-05-01 00:00:00');
+  assert.equal(banner.endsAt, '2026-05-31 00:00:00');
+  assert.equal(dataSql(banner.startsAt), '2026-05-01 00:00:00');
+  assert.equal(dataSql('2026-05-31T00:00:00.000Z'), '2026-05-31 00:00:00');
+});
+
 const adminToken = () => signToken({ id: 1, role: 'admin', email: 'admin@example.test' });
 const customerToken = () => signToken({ id: 2, role: 'customer', email: 'cliente@example.test' });
 const adminHeaders = { authorization: `Bearer ${adminToken()}`, 'content-type': 'application/json' };
@@ -75,8 +89,8 @@ test('banners: GET publico filtra ativos e janela de datas', async (t) => {
   const select = calls.find((c) => c.sql.includes('FROM banners'));
   assert.ok(select, 'SELECT executado');
   assert.match(select!.sql, /active\s*=\s*1/);
-  assert.match(select!.sql, /starts_at/);
-  assert.match(select!.sql, /ends_at/);
+  assert.match(select!.sql, /DATE_FORMAT\(starts_at/);
+  assert.match(select!.sql, /DATE_FORMAT\(ends_at/);
 });
 
 test('banners: POST rejeita link javascript', async (t) => {

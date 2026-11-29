@@ -27,6 +27,7 @@ export const s = StyleSheet.create({
   grow: { flex: 1 },
 
   header: {
+    position: 'relative',
     backgroundColor: C.black,
     borderBottomWidth: 1,
     borderBottomColor: C.black,

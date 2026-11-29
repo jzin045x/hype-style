@@ -185,6 +185,10 @@ test('categorias: DELETE referenciada por cupom responde 409 sem apagar', async 
   assert.equal(resposta.status, 409);
   assert.equal(visible, false);
   assert.equal(calls.some((c) => c.sql.includes('DELETE FROM categories')), false);
+  const consultaCupom = calls.find((c) => c.sql.includes('FROM coupons'));
+  assert.ok(consultaCupom);
+  assert.match(consultaCupom!.sql, /:idNum/);
+  assert.equal((consultaCupom!.params as { idNum?: unknown }).idNum, 7);
 });
 
 test('categorias: rotas admin exigem admin autorizado', async (t) => {

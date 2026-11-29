@@ -389,14 +389,14 @@ export function ThemedLogo({ size = 46, posicionavel = false }: { size?: number;
   const { asset } = useContent();
   const logotipo = asset('logo');
   const uri = logoDoTema(theme, logotipo?.imageUrl ?? '');
-  const posicao = posicionavel ? posicaoLogo(logotipo) : {};
+  const posicao = posicionavel ? posicaoLogo(logotipo, size) : {};
   return (
     <View nativeID={posicionavel ? 'hs-logo' : undefined} style={[seasonalStyles.logoWrap, posicao]}>
       <Image
         source={{ uri }}
         style={[seasonalStyles.logoImage, {
           width: posicao.width ? '100%' : size,
-          height: posicao.width ? undefined : size,
+          height: size,
         } as ImageStyle]}
         accessibilityLabel="Logotipo HYPE STYLE"
       />

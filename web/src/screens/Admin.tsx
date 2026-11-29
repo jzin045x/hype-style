@@ -226,7 +226,6 @@ export function AdminScreen() {
 
   useEffect(() => { if (isAdmin) void carregarSiteConfig(); }, [isAdmin, carregarSiteConfig]);
   useEffect(() => { if (isAdmin && tab === 'config') void carregarDbStatus(); }, [isAdmin, tab, carregarDbStatus]);
-  useEffect(() => { if (isAdmin && tab === 'config') void carregarSiteConfig(); }, [isAdmin, tab, carregarSiteConfig]);
 
   async function salvarSiteConfig(publicar = false): Promise<boolean> {
     if (!siteCfg || siteCfgSaving) return false;
@@ -1031,6 +1030,7 @@ export function AdminScreen() {
           <ScrollView horizontal>
             <View style={[s.table, { minWidth: 560 }]}>
               <View style={s.tableHead}>
+                <Text style={[s.th, { flex: 0.4 }]}>ID</Text>
                 <Text style={[s.th, { flex: 1 }]}>Nome</Text>
                 <Text style={[s.th, { flex: 1 }]}>Slug</Text>
                 <Text style={[s.th, { flex: 0.6 }]}>Produtos</Text>
@@ -1038,6 +1038,7 @@ export function AdminScreen() {
               </View>
               {categoriasAdmin.map((cat) => (
                 <View key={cat.id} style={s.tableRow}>
+                  <Text style={[s.td, { flex: 0.4, color: C.muted }]}>{cat.id}</Text>
                   <Text style={[s.td, { flex: 1, fontWeight: '700' }]}>{cat.name}</Text>
                   <Text style={[s.td, { flex: 1, color: C.muted }]}>{cat.slug}</Text>
                   <Text style={[s.td, { flex: 0.6 }]}>{cat.productCount}</Text>
@@ -2234,7 +2235,7 @@ export function AdminScreen() {
         </View>
       ) : null}
       {previewLargura !== null ? createElement('div', {
-        nativeID: 'hs-preview-modal',
+        id: 'hs-preview-modal',
         style: { position: 'fixed', inset: 0, zIndex: 1000, backgroundColor: 'rgba(2,6,23,0.92)', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 },
       },
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
@@ -2253,7 +2254,7 @@ export function AdminScreen() {
         </View>,
         <View style={{ flex: 1, alignItems: 'center', overflow: 'hidden' }}>
           {createElement('iframe', {
-            nativeID: 'hs-preview-frame',
+            id: 'hs-preview-frame',
             src: '/?preview=draft',
             title: 'Preview do site',
             style: { width: '100%', maxWidth: previewLargura, height: '100%', border: 0, backgroundColor: '#050A14' },

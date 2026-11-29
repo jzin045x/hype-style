@@ -1,13 +1,18 @@
+import type { ViewStyle } from 'react-native';
 import type { Banner, BannerInput, SiteAsset, SiteConfigData } from './api.ts';
 import { MAPA_TEXTOS_HOME } from './content-defaults.ts';
 
 /** Estilo da posição definida no Admin; vazio mantém o layout original. */
-export function posicaoLogo(asset: SiteAsset | undefined): Record<string, string> {
+export function posicaoLogo(asset: SiteAsset | undefined, altura = 46): ViewStyle {
   if (!asset?.positioned) return {};
   return {
-    left: `${asset.posX}%`,
+    position: 'absolute',
+    // O editor salva o centro da caixa; o calc reproduz o translate(-50%, -50%) dele.
+    left: `calc(${asset.posX}% - ${asset.widthPct / 2}%)`,
     top: `${asset.posY}%`,
     width: `${asset.widthPct}%`,
+    height: altura,
+    marginTop: -altura / 2,
   };
 }
 

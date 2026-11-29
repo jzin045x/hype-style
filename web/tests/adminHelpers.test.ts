@@ -11,12 +11,19 @@ test('posicaoLogo devolve estilo vazio quando o slot nunca foi posicionado', () 
   }), {});
 });
 
-test('posicaoLogo converte porcentagens para estilo CSS', () => {
+test('posicaoLogo centraliza a imagem posicionada no cabeçalho', () => {
   const estilo = posicaoLogo({
     slot: 'logo', imageUrl: '/uploads/site/x.png', posX: 30, posY: 70, widthPct: 25,
     positioned: true, visible: true,
+  }, 46);
+  assert.deepEqual(estilo, {
+    position: 'absolute',
+    left: 'calc(30% - 12.5%)',
+    top: '70%',
+    width: '25%',
+    height: 46,
+    marginTop: -23,
   });
-  assert.deepEqual(estilo, { left: '30%', top: '70%', width: '25%' });
 });
 
 test('textosDaHome extrai somente pares campo/chave existentes', () => {
