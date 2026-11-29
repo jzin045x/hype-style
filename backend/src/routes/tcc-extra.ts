@@ -4,6 +4,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { config } from '../config.js';
 import { query } from '../db.js';
+import { SQL_PRECO_EFETIVO } from '../commerce-rules.js';
 import { requireAuth } from '../middleware/auth.js';
 import {
   autorizacaoConfirmada,
@@ -133,7 +134,9 @@ tccRouter.put('/profile', requireAuth, async (req, res) => {
 tccRouter.get('/wishlist', requireAuth, async (req, res) => {
   try {
     const itens = await query(
-      `SELECT p.id, p.name, p.slug, p.price, p.image_url, p.stock, p.brand,
+      `SELECT p.id, p.name, p.slug,
+              ${SQL_PRECO_EFETIVO} AS price,
+              p.image_url, p.stock, p.brand,
               c.name AS category_name
        FROM wishlists w JOIN products p ON p.id = w.product_id
        LEFT JOIN categories c ON c.id = p.category_id
@@ -176,7 +179,9 @@ tccRouter.delete('/wishlist/:productId', requireAuth, async (req, res) => {
 
 interface CupomRow {
   code: string;
+  discount_type: string;
   percent: number | string;
+  fixed_value: number | string | null;
   min_value: number | string | null;
   max_discount: number | string | null;
   valid_from: string | null;
@@ -193,10 +198,10 @@ interface CupomRow {
 tccRouter.get('/coupons', async (_req, res) => {
   try {
     const cupons = await query<CupomRow[]>(
-      `SELECT code, percent, min_value, max_discount, valid_from, valid_until,
+      `SELECT code, discount_type, percent, fixed_value, min_value, max_discount, valid_from, valid_until,
               eligible_products, eligible_categories, usage_limit, used_count,
               exclusive_customers, stackable, conditions_text
-       FROM coupons WHERE active = 1 ORDER BY percent DESC`,
+       FROM coupons WHERE active = 1 ORDER BY discount_type, percent DESC, fixed_value DESC`,
     );
     const ids = new Set<number>();
     const preparados = cupons.map((cupom) => {
@@ -225,7 +230,9 @@ tccRouter.get('/coupons', async (_req, res) => {
 
     res.json(preparados.map(({ cupom, produtos }) => ({
       code: cupom.code,
+      discount_type: cupom.discount_type === 'fixed' ? 'fixed' : 'percent',
       percent: Number(cupom.percent),
+      fixed_value: cupom.fixed_value === null ? null : Number(cupom.fixed_value),
       min_value: Number(cupom.min_value ?? 0),
       max_discount: cupom.max_discount === null ? null : Number(cupom.max_discount),
       valid_from: cupom.valid_from,

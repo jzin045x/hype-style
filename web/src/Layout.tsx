@@ -68,7 +68,7 @@ function Header() {
   return (
     <View nativeID="hs-header" style={[s.header, { zIndex: 100 }]}>
       <View style={[s.container, s.headerInner]}>
-        <TouchableOpacity onPress={() => navigate('/')} activeOpacity={0.8}>
+        <TouchableOpacity nativeID="hs-header-logo" onPress={() => navigate('/')} activeOpacity={0.8}>
           <ThemedLogo posicionavel size={Number(appearance.headerLogoHeight) > 0 ? Number(appearance.headerLogoHeight) : 46} />
         </TouchableOpacity>
 

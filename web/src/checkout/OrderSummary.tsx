@@ -3,7 +3,7 @@ import { imageUrl, money, type CartItem } from '../api';
 import { ck } from './styles';
 
 export function OrderSummary({
-  itens, subtotal, desconto, percentual, total, cupomAplicado,
+  itens, subtotal, desconto, percentual, total, cupomAplicado, rotuloDesconto,
   acaoTitulo, onAcao, busy, onVoltar, voltarTitulo = 'Voltar ao carrinho',
 }: {
   itens: CartItem[];
@@ -12,6 +12,7 @@ export function OrderSummary({
   percentual: number;
   total: number;
   cupomAplicado: string;
+  rotuloDesconto?: string;
   acaoTitulo: string;
   onAcao: () => void;
   busy: boolean;
@@ -35,7 +36,7 @@ export function OrderSummary({
       <View style={ck.resumoLinha}><Text style={ck.resumoRotulo}>Subtotal</Text><Text style={ck.resumoValor}>{money(subtotal)}</Text></View>
       {desconto > 0 ? (
         <View style={ck.resumoLinha}>
-          <Text style={ck.resumoRotulo}>Desconto ({percentual}%{cupomAplicado ? ` · ${cupomAplicado}` : ''})</Text>
+          <Text style={ck.resumoRotulo}>Desconto ({rotuloDesconto ?? `${percentual}%`}{cupomAplicado ? ` · ${cupomAplicado}` : ''})</Text>
           <Text style={ck.resumoDesconto}>− {money(desconto)}</Text>
         </View>
       ) : null}

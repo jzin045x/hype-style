@@ -14,7 +14,8 @@
     "db:hype-find": "node dist/hype-find-migrate.js",
     "db:hype-find:v2": "node dist/hype-find-v2-migrate.js",
     "db:banners": "node dist/banners-migrate.js",
-    "db:migrate": "npm run db:tcc && npm run db:coupons && npm run db:hype-find && npm run db:hype-find:v2 && npm run db:banners",
+    "db:catalog-upgrade": "node dist/catalog-upgrade-migrate.js",
+    "db:migrate": "npm run db:tcc && npm run db:coupons && npm run db:hype-find && npm run db:hype-find:v2 && npm run db:banners && npm run db:catalog-upgrade",
     "test": "tsx --test tests"
   },
   "dependencies": {

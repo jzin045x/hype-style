@@ -345,13 +345,13 @@ export function ThemeSwitcher() {
 export function SeasonalBanner() {
   const { info, mode, occasion } = useSeasonal();
   return (
-    <View style={seasonalStyles.promoBar}>
-      <View style={[s.container, seasonalStyles.promoInner]}>
+    <View nativeID="hs-promo-bar" style={seasonalStyles.promoBar}>
+      <View nativeID="hs-promo-inner" style={[s.container, seasonalStyles.promoInner]}>
         <View style={seasonalStyles.promoBadge}><Text style={seasonalStyles.promoBadgeText}>{info.badge}</Text></View>
         {mode === 'auto' && occasion ? (
-          <Text style={seasonalStyles.autoTag} numberOfLines={1}>Automático • {occasion}</Text>
+          <Text nativeID="hs-promo-auto" style={seasonalStyles.autoTag}>Automático • {occasion}</Text>
         ) : null}
-        <Text style={seasonalStyles.promoText}>
+        <Text nativeID="hs-promo-text" style={seasonalStyles.promoText}>
           {info.bannerTitle} <Text style={seasonalStyles.happy}>•</Text> {info.bannerText}
         </Text>
       </View>

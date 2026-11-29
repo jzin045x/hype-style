@@ -1,10 +1,10 @@
 import { createElement, useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { api, imageUrl, money, priceLabel, type AdminCategory, type AdminCoupon, type AdminCouponInput, type AdminHypeFindSearch, type AdminHypeFindSettings, type AdminHypeFindStats, type AdminMeuCatalogoStats, type AdminSummary, type AdminUser, type Banner, type Category, type ImportResult, type OrderDetail, type Product, type ProductImage, type SiteAsset, type SiteConfigData } from '../api';
+import { api, imageUrl, money, priceLabel, type AdminCategory, type AdminCoupon, type AdminCouponInput, type AdminHypeFindSearch, type AdminHypeFindSettings, type AdminHypeFindStats, type AdminMeuCatalogoStats, type AdminSummary, type AdminUser, type Banner, type Category, type ImportResult, type OrderDetail, type Product, type ProductImage, type ProductVariantInput, type SiteAsset, type SiteConfigData } from '../api';
 import { GRUPOS_TEXTO, SLOTS_IMAGEM_HOME, SLOTS_LOGO, TEXTOS_PADRAO, mesclarConteudoEditado, validarTextosSite, type ChaveTexto, type SlotLogo } from '../content-defaults';
 import { bannerInputDoFormulario, bannerVazio, formularioDeBanner, linkBannerValido, textosDaHome, type BannerFormState } from '../adminHelpers';
 import { notificarConteudoAlterado } from '../content';
-import { notifySiteConfigUpdated } from '../site-config';
+import { DEFAULT_CONFIG, notifySiteConfigUpdated } from '../site-config';
 import { Button, EmptyView, Field, LoadingView, StatusPill } from '../components';
 import { useAuth } from '../auth';
 import { useToast } from '../toast';
@@ -16,7 +16,9 @@ type AdminOrder = OrderDetail & { customer: string };
 
 type CouponForm = {
   code: string;
+  discountType: 'percent' | 'fixed';
   percent: string;
+  fixedValue: string;
   active: boolean;
   minValue: string;
   maxDiscount: string;
@@ -31,7 +33,7 @@ type CouponForm = {
 };
 
 const cupomVazio: CouponForm = {
-  code: '', percent: '', active: true, minValue: '0', maxDiscount: '',
+  code: '', discountType: 'percent', percent: '', fixedValue: '', active: true, minValue: '0', maxDiscount: '',
   validFrom: '', validUntil: '', usageLimit: '', eligibleProducts: '',
   eligibleCategories: '', exclusiveCustomers: '', stackable: false, conditionsText: '',
 };
@@ -51,7 +53,9 @@ function listaClientes(texto: string): Array<number | string> | null {
 function paraFormulario(cupom: AdminCoupon): CouponForm {
   return {
     code: cupom.code,
+    discountType: cupom.discount_type === 'fixed' ? 'fixed' : 'percent',
     percent: String(cupom.percent),
+    fixedValue: cupom.fixed_value === null || cupom.fixed_value === undefined ? '' : String(cupom.fixed_value),
     active: Boolean(cupom.active),
     minValue: String(cupom.min_value ?? 0),
     maxDiscount: cupom.max_discount === null || cupom.max_discount === undefined ? '' : String(cupom.max_discount),
@@ -67,10 +71,22 @@ function paraFormulario(cupom: AdminCoupon): CouponForm {
 }
 
 const emptyForm = {
-  name: '', categoryId: 0, description: '', price: '', stock: '',
+  name: '', categoryId: 0, description: '', price: '', promoPrice: '', sortOrder: '0', stock: '',
   imageUrl: '', badge: '', featured: false, active: true,
   brand: '', sizes: '', colors: '', status: 'draft' as 'draft' | 'published',
 };
+
+function variantesDoProduto(produto: Product): ProductVariantInput[] {
+  if (!produto.variants_json) return [];
+  try {
+    const bruto: unknown = JSON.parse(produto.variants_json);
+    if (!Array.isArray(bruto)) return [];
+    return bruto.filter((item): item is ProductVariantInput =>
+      Boolean(item && typeof item.size === 'string' && typeof item.color === 'string'));
+  } catch {
+    return [];
+  }
+}
 
 export function AdminScreen() {
   const { isAdmin, user } = useAuth();
@@ -101,6 +117,7 @@ export function AdminScreen() {
   const [editing, setEditing] = useState<Product | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState({ ...emptyForm });
+  const [variantesForm, setVariantesForm] = useState<ProductVariantInput[]>([]);
   const [selected, setSelected] = useState<number[]>([]);
   const [importFiles, setImportFiles] = useState<File[]>([]);
   const [importing, setImporting] = useState(false);
@@ -130,7 +147,7 @@ export function AdminScreen() {
   const [blockImageTarget, setBlockImageTarget] = useState<{ pIdx: number; bIdx: number } | null>(null);
   const bannerImageInputRef = useRef<HTMLInputElement | null>(null);
   const [categoriasAdmin, setCategoriasAdmin] = useState<AdminCategory[]>([]);
-  const [categoriaForm, setCategoriaForm] = useState({ name: '', slug: '' });
+  const [categoriaForm, setCategoriaForm] = useState({ name: '', slug: '', active: true, sortOrder: '0' });
   const [categoriaEditando, setCategoriaEditando] = useState<number | null>(null);
   const [banners, setBanners] = useState<Banner[]>([]);
   const [bannerForm, setBannerForm] = useState<BannerFormState>({ ...bannerVazio });
@@ -280,12 +297,12 @@ export function AdminScreen() {
 
   function limparCategoria() {
     setCategoriaEditando(null);
-    setCategoriaForm({ name: '', slug: '' });
+    setCategoriaForm({ name: '', slug: '', active: true, sortOrder: '0' });
   }
 
   function editarCategoria(cat: AdminCategory) {
     setCategoriaEditando(cat.id);
-    setCategoriaForm({ name: cat.name, slug: cat.slug });
+    setCategoriaForm({ name: cat.name, slug: cat.slug, active: Boolean(cat.active), sortOrder: String(cat.sort_order ?? 0) });
   }
 
   async function salvarCategoria() {
@@ -293,8 +310,9 @@ export function AdminScreen() {
     if (name.length < 2) { show('Informe um nome com pelo menos 2 caracteres.', true); return; }
     const slug = categoriaForm.slug.trim() || undefined;
     try {
-      if (categoriaEditando) await api.adminUpdateCategory(categoriaEditando, { name, slug });
-      else await api.adminCreateCategory(name, slug);
+      const opcoes = { active: categoriaForm.active, sortOrder: Number(categoriaForm.sortOrder || 0) };
+      if (categoriaEditando) await api.adminUpdateCategory(categoriaEditando, { name, slug, ...opcoes });
+      else await api.adminCreateCategory(name, slug, opcoes);
       show('Categoria salva.');
       limparCategoria();
       await recarregarAdmin();
@@ -619,6 +637,7 @@ export function AdminScreen() {
   function openNew() {
     setEditing(null);
     setForm({ ...emptyForm, categoryId: categories[0]?.id ?? 0 });
+    setVariantesForm([]);
     setExtraFiles([]);
     setExtraImages([]);
     setFormOpen(true);
@@ -631,6 +650,8 @@ export function AdminScreen() {
       categoryId: product.category_id,
       description: product.description,
       price: String(product.price),
+      promoPrice: product.promo_price === null || product.promo_price === undefined ? '' : String(product.promo_price),
+      sortOrder: String(product.sort_order ?? 0),
       stock: String(product.stock),
       imageUrl: product.image_url,
       badge: product.badge ?? '',
@@ -641,6 +662,7 @@ export function AdminScreen() {
       colors: product.colors ?? '',
       status: product.status ?? 'published',
     });
+    setVariantesForm(variantesDoProduto(product));
     setExtraFiles([]);
     setExtraImages(product.images ?? []);
     setFormOpen(true);
@@ -654,6 +676,9 @@ export function AdminScreen() {
     if (savingProduct) return;
     const invalido = validarProduto(form);
     if (invalido) { show(invalido, true); return; }
+    if (form.status === 'published' && (!editing || editing.status !== 'published')) {
+      if (!window.confirm('Publicar este produto no catálogo?')) return;
+    }
     setSavingProduct(true);
     try {
       const data = {
@@ -661,6 +686,8 @@ export function AdminScreen() {
         categoryId: Number(form.categoryId),
         description: form.description.trim(),
         price: Number(form.price),
+        promoPrice: form.promoPrice.trim() ? Number(form.promoPrice) : null,
+        sortOrder: Number(form.sortOrder || 0),
         stock: Number(form.stock),
         imageUrl: form.imageUrl.trim(),
         badge: form.badge.trim() || null,
@@ -669,6 +696,7 @@ export function AdminScreen() {
         brand: form.brand.trim() || null,
         sizes: form.sizes.trim() || null,
         colors: form.colors.trim() || null,
+        variants: variantesForm,
         status: form.status,
       };
       if (editing) await api.adminUpdateProduct(editing.id, data);
@@ -705,6 +733,7 @@ export function AdminScreen() {
 
   async function publishSelected() {
     if (!selected.length) return;
+    if (!window.confirm(`Publicar ${selected.length} produto(s) selecionado(s) no catálogo?`)) return;
     try {
       const result = await api.adminPublish(selected);
       if (result.published) show(`${result.published} produto(s) publicado(s).`);
@@ -798,7 +827,9 @@ export function AdminScreen() {
     try {
       const dados: AdminCouponInput = {
         code: cupomForm.code.trim(),
-        percent: Number(cupomForm.percent),
+        discountType: cupomForm.discountType,
+        percent: Number(cupomForm.percent || 0),
+        fixedValue: cupomForm.discountType === 'fixed' ? Number(cupomForm.fixedValue || 0) : null,
         active: cupomForm.active,
         minValue: Number(cupomForm.minValue || 0),
         maxDiscount: cupomForm.maxDiscount.trim() ? Number(cupomForm.maxDiscount) : null,
@@ -906,9 +937,26 @@ export function AdminScreen() {
         <Field label="Marca" value={form.brand} onChangeText={(v) => set('brand', v)} placeholder="Ex.: Nike (deixe vazio se desconhecida)" />
         <Field label="Descrição (opcional)" value={form.description} onChangeText={(v) => set('description', v)} placeholder="Descreva a peça" multiline />
         <Field label="Preço (opcional)" value={form.price} onChangeText={(v) => set('price', v)} placeholder="Em branco = preço a definir" keyboardType="numeric" />
+        <Field label="Preço promocional (opcional)" value={form.promoPrice} onChangeText={(v) => set('promoPrice', v)} placeholder="Usado quando menor que o preço" keyboardType="numeric" />
+        <Field label="Ordem no catálogo" value={form.sortOrder} onChangeText={(v) => set('sortOrder', v)} placeholder="0" keyboardType="numeric" />
         <Field label="Estoque (opcional)" value={form.stock} onChangeText={(v) => set('stock', v)} placeholder="40" keyboardType="numeric" />
         <Field label="Tamanhos" value={form.sizes} onChangeText={(v) => set('sizes', v)} placeholder="Ex.: P, M, G, GG" />
         <Field label="Cores" value={form.colors} onChangeText={(v) => set('colors', v)} placeholder="Ex.: preto, branco" />
+        <View style={{ marginBottom: 18 }}>
+          <Text style={s.label}>Variantes estruturadas</Text>
+          <Text style={s.mutedText}>Registro estruturado de tamanho, cor e estoque por linha. A vitrine usa os campos Tamanhos/Cores acima; estas linhas ficam salvas no produto.</Text>
+          {variantesForm.map((variante, indice) => (
+            <View key={indice} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+              <View style={{ flex: 1, minWidth: 100 }}><Field label="Tamanho" value={variante.size} onChangeText={(v) => setVariantesForm((atual) => atual.map((item, i) => i === indice ? { ...item, size: v } : item))} /></View>
+              <View style={{ flex: 1, minWidth: 100 }}><Field label="Cor" value={variante.color} onChangeText={(v) => setVariantesForm((atual) => atual.map((item, i) => i === indice ? { ...item, color: v } : item))} /></View>
+              <View style={{ flex: 1, minWidth: 90 }}><Field label="Estoque" value={variante.stock === null || variante.stock === undefined ? '' : String(variante.stock)} onChangeText={(v) => setVariantesForm((atual) => atual.map((item, i) => i === indice ? { ...item, stock: v.trim() ? Number(v) : null } : item))} keyboardType="numeric" /></View>
+              <TouchableOpacity onPress={() => setVariantesForm((atual) => atual.filter((_, i) => i !== indice))} style={{ alignSelf: 'flex-end', paddingBottom: 12 }}>
+                <Text style={{ color: '#FCA5A5', fontSize: 12 }}>Remover</Text>
+              </TouchableOpacity>
+            </View>
+          ))}
+          <Button title="+ Variante" small variant="outline" onPress={() => setVariantesForm((atual) => [...atual, { size: '', color: '', stock: null }])} />
+        </View>
         <Field label="URL da imagem" value={form.imageUrl} onChangeText={(v) => set('imageUrl', v)} placeholder="/assets/produtos/peca.jpg" />
         <Field label="Selo (opcional)" value={form.badge} onChangeText={(v) => set('badge', v)} placeholder="NOVO, DESTAQUE..." />
 
@@ -1030,7 +1078,11 @@ export function AdminScreen() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
               <View style={{ flex: 1, minWidth: 220 }}><Field label="Nome" value={categoriaForm.name} onChangeText={(valor) => setCategoriaForm((atual) => ({ ...atual, name: valor }))} placeholder="Ex.: Tênis" /></View>
               <View style={{ flex: 1, minWidth: 220 }}><Field label="Slug (opcional)" value={categoriaForm.slug} onChangeText={(valor) => setCategoriaForm((atual) => ({ ...atual, slug: valor }))} placeholder="tenis" /></View>
+              <View style={{ flex: 1, minWidth: 140 }}><Field label="Ordem" value={categoriaForm.sortOrder} onChangeText={(valor) => setCategoriaForm((atual) => ({ ...atual, sortOrder: valor }))} keyboardType="numeric" /></View>
             </View>
+            <TouchableOpacity testID="hs-categoria-ativa" accessibilityRole="checkbox" accessibilityState={{ checked: categoriaForm.active }} onPress={() => setCategoriaForm((atual) => ({ ...atual, active: !atual.active }))}>
+              <Text style={{ color: categoriaForm.active ? '#86EFAC' : C.muted, fontSize: 13 }}>{categoriaForm.active ? '☑ Ativa no catálogo' : '☐ Oculta no catálogo'}</Text>
+            </TouchableOpacity>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Button title={categoriaEditando ? 'Salvar alterações' : 'Criar categoria'} small onPress={() => void salvarCategoria()} disabled={categoriaForm.name.trim().length < 2} />
               {categoriaEditando ? <Button title="Cancelar" small variant="outline" onPress={limparCategoria} /> : null}
@@ -1042,7 +1094,9 @@ export function AdminScreen() {
                 <Text style={[s.th, { flex: 0.4 }]}>ID</Text>
                 <Text style={[s.th, { flex: 1 }]}>Nome</Text>
                 <Text style={[s.th, { flex: 1 }]}>Slug</Text>
+                <Text style={[s.th, { flex: 0.5 }]}>Ordem</Text>
                 <Text style={[s.th, { flex: 0.6 }]}>Produtos</Text>
+                <Text style={[s.th, { flex: 0.8 }]}>Status</Text>
                 <Text style={[s.th, { flex: 1 }]}>Ações</Text>
               </View>
               {categoriasAdmin.map((cat) => (
@@ -1050,7 +1104,9 @@ export function AdminScreen() {
                   <Text style={[s.td, { flex: 0.4, color: C.muted }]}>{cat.id}</Text>
                   <Text style={[s.td, { flex: 1, fontWeight: '700' }]}>{cat.name}</Text>
                   <Text style={[s.td, { flex: 1, color: C.muted }]}>{cat.slug}</Text>
+                  <Text style={[s.td, { flex: 0.5 }]}>{cat.sort_order ?? 0}</Text>
                   <Text style={[s.td, { flex: 0.6 }]}>{cat.productCount}</Text>
+                  <Text style={[s.td, { flex: 0.8, color: Boolean(cat.active) ? '#86EFAC' : '#FCA5A5' }]}>{Boolean(cat.active) ? 'Ativa' : 'Oculta'}</Text>
                   <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                     <TouchableOpacity onPress={() => editarCategoria(cat)}><Text style={{ color: C.blueLight, fontSize: 11 }}>Editar</Text></TouchableOpacity>
                     <TouchableOpacity onPress={() => void excluirCategoria(cat)}><Text style={{ color: '#FCA5A5', fontSize: 11 }}>Excluir</Text></TouchableOpacity>
@@ -1605,7 +1661,7 @@ export function AdminScreen() {
                                       </TouchableOpacity>
                                     ))}
                                   </View>
-                                  <TouchableOpacity onPress={() => setSec({ content: { eyebrow: 'LANÇAMENTO', title: 'DROP', highlight: 'EXCLUSIVO', text: 'Novas peças com a atitude HYPE STYLE.', ctaLabel: 'CONFERIR AGORA', ctaTo: '/novidades', image: '', bgImage: '', signature: 'HYPE STYLE', accentColor: '#0066FF', neonColor: '#00BFFF', bgColor: '#030712', glow: true, glowIntensity: 60, height: 420, imageWidth: 420, imagePosition: 'right', textAlign: 'left', animations: true, showSignature: true } })} style={{ alignSelf: 'flex-start', borderWidth: 1, borderColor: C.line, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 10 }}>
+                                  <TouchableOpacity onPress={() => setSec({ content: (DEFAULT_CONFIG.homeSections ?? []).find((item) => item.id === 'banner')?.content ?? {} })} style={{ alignSelf: 'flex-start', borderWidth: 1, borderColor: C.line, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 10 }}>
                                     <Text style={{ color: C.muted, fontWeight: '700' }}>Restaurar configuração padrão</Text>
                                   </TouchableOpacity>
                                 </>
@@ -1641,17 +1697,7 @@ export function AdminScreen() {
                                       </View>
                                     </View>
                                   ))}
-                                  <TouchableOpacity onPress={() => setSec({ content: { title: 'CATEGORIAS', bgImage: '/images/categorias-bg.png', overlay: 0, showWolf: false, items: [
-                                    { nome: 'Acessórios', slug: 'acessorios', icone: '/icons/acessorios.svg', visible: true },
-                                    { nome: 'Bermudas', slug: 'bermudas', icone: '/icons/bermudas.svg', visible: true },
-                                    { nome: 'Calças', slug: 'calcas', icone: '/icons/calcas.svg', visible: true },
-                                    { nome: 'Camisetas', slug: 'camisetas', icone: '/icons/camisetas.svg', visible: true },
-                                    { nome: 'Conjuntos', slug: 'conjuntos', icone: '/icons/conjuntos.svg', visible: true },
-                                    { nome: 'Moletons', slug: 'moletons', icone: '/icons/moletons.svg', visible: true },
-                                    { nome: 'Jaquetas', slug: 'jaquetas', icone: '/icons/jaquetas.svg', visible: true },
-                                    { nome: 'Tênis', slug: 'tenis', icone: '/icons/tenis.svg', visible: true },
-                                    { nome: 'Importados', slug: 'importados', icone: '/icons/importados.svg', visible: true },
-                                  ] } })} style={{ alignSelf: 'flex-start', borderWidth: 1, borderColor: C.line, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 10 }}>
+                                  <TouchableOpacity onPress={() => setSec({ content: (DEFAULT_CONFIG.homeSections ?? []).find((item) => item.id === 'categorias')?.content ?? {} })} style={{ alignSelf: 'flex-start', borderWidth: 1, borderColor: C.line, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 10 }}>
                                     <Text style={{ color: C.muted, fontWeight: '700' }}>Restaurar padrão categorias</Text>
                                   </TouchableOpacity>
                                 </>
@@ -1701,7 +1747,7 @@ export function AdminScreen() {
                                       </TouchableOpacity>
                                     ))}
                                   </View>
-                                  <TouchableOpacity onPress={() => setSec({ content: { eyebrow: 'ORIGINAL HYPE — STREETWEAR', title: 'NÃO SIGA TENDÊNCIAS.', highlight: 'CRIE SUA IDENTIDADE.', text: 'Vista sua personalidade. Cada peça representa atitude, autenticidade e originalidade.', ctaLabel: 'CONHEÇA A COLEÇÃO', ctaTo: '/catalogo', image: '', bgImage: '', signature: 'ORIGINAL HYPE — SEJA ORIGINAL.', accentColor: '#0066FF', neonColor: '#00D4FF', bgColor: '#050A14', glow: true, glowIntensity: 70, height: 560, imageWidth: 760, imagePosition: 'right', textAlign: 'left', animations: true, showSignature: true } })} style={{ alignSelf: 'flex-start', borderWidth: 1, borderColor: C.line, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 10 }}>
+                                  <TouchableOpacity onPress={() => setSec({ content: (DEFAULT_CONFIG.homeSections ?? []).find((item) => item.id === 'original')?.content ?? {} })} style={{ alignSelf: 'flex-start', borderWidth: 1, borderColor: C.line, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 10 }}>
                                     <Text style={{ color: C.muted, fontWeight: '700' }}>Restaurar configuração padrão</Text>
                                   </TouchableOpacity>
                                 </>
@@ -1735,7 +1781,9 @@ export function AdminScreen() {
                       <Button title={siteCfgSaving ? 'Salvando...' : 'Salvar rascunho'} small variant="outline" onPress={() => void salvarSiteConfig(false)} disabled={siteCfgSaving} />
                       <Button title="Preview Desktop" small variant="outline" onPress={() => void abrirPreview(1280)} />
                       <Button title="Preview Tablet" small variant="outline" onPress={() => void abrirPreview(768)} />
+                      <Button title="Preview 430px" small variant="outline" onPress={() => void abrirPreview(430)} />
                       <Button title="Preview Celular" small variant="outline" onPress={() => void abrirPreview(390)} />
+                      <Button title="Preview 320px" small variant="outline" onPress={() => void abrirPreview(320)} />
                       <Button title={siteCfgSaving ? 'Publicando...' : 'Publicar no site'} small onPress={() => { if (window.confirm('Publicar alterações para todos os visitantes?')) void salvarSiteConfig(true); }} disabled={siteCfgSaving} />
                       <Button title="Descartar alterações" small variant="outline" onPress={() => { if (window.confirm('Descartar alterações locais e recarregar o rascunho do servidor?')) void carregarSiteConfig(); }} disabled={siteCfgSaving || siteCfgLoading} />
                     </View>
@@ -1888,7 +1936,9 @@ export function AdminScreen() {
               <View style={s.tableHead}>
                 <Text style={[s.th, { flex: 2 }]}>Produto</Text>
                 <Text style={[s.th, { flex: 1 }]}>Preço</Text>
+                <Text style={[s.th, { flex: 0.5 }]}>Ordem</Text>
                 <Text style={[s.th, { flex: 1 }]}>Estoque</Text>
+                <Text style={[s.th, { flex: 0.8 }]}>Status</Text>
                 <Text style={[s.th, { flex: 1.6 }]}>Ações</Text>
               </View>
               {produtosVisiveis.map((product) => (
@@ -1904,9 +1954,19 @@ export function AdminScreen() {
                       </Text>
                     </View>
                   </View>
-                  <Text style={[s.td, { flex: 1 }]}>{priceLabel(product.price)}</Text>
+                  <Text style={[s.td, { flex: 1 }]}>
+                    {priceLabel(Number(product.effective_price ?? product.price))}
+                    {Number(product.promo_price ?? 0) > 0 && Number(product.promo_price) < Number(product.price) ? ' (promo)' : ''}
+                  </Text>
+                  <Text style={[s.td, { flex: 0.5 }]}>{product.sort_order ?? 0}</Text>
                   <Text style={[s.td, { flex: 1, color: product.stock <= LIMITE_ESTOQUE_BAIXO ? '#FCA5A5' : C.white }]}>{product.stock}</Text>
+                  <Text style={[s.td, { flex: 0.8, color: product.status === 'draft' ? '#FBBF24' : '#86EFAC' }]}>{product.status === 'draft' ? 'Rascunho' : 'Publicado'}</Text>
                   <View style={{ flex: 1.6, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                    {product.status !== 'draft' ? (
+                      <TouchableOpacity onPress={() => window.open(`/produto/${encodeURIComponent(product.slug)}`, '_blank', 'noopener,noreferrer')}>
+                        <Text style={{ color: C.blueLight, fontSize: 12 }}>Ver</Text>
+                      </TouchableOpacity>
+                    ) : null}
                     <TouchableOpacity onPress={() => openEdit(product)}><Text style={{ color: C.blueLight, fontSize: 12 }}>Editar</Text></TouchableOpacity>
                     <TouchableOpacity onPress={() => void deleteProduct(product)}><Text style={{ color: '#FCA5A5', fontSize: 12 }}>Excluir</Text></TouchableOpacity>
                   </View>
@@ -2109,6 +2169,130 @@ export function AdminScreen() {
           {orders.length === 0 ? <EmptyView title="Nenhum pedido" text="Os pedidos realizados aparecerão aqui." /> : null}
         </View>
       ) : null}
+
+      {!loading && tab === 'cupons' ? (
+        <View style={{ gap: 18 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+            <Text style={s.pageText}>Cadastre, edite, ative e exclua os cupons da loja. As condições exibidas ao cliente vêm destes campos.</Text>
+            <Button title="Novo cupom" small onPress={abrirNovoCupom} />
+          </View>
+
+          {cupomFormAberto ? (
+            <View style={[s.table, { padding: 18, gap: 12 }]}>
+              <Text style={[s.footerTitle, { marginBottom: 0 }]}>{cupomEditando ? `Editar ${cupomEditando}` : 'Novo cupom'}</Text>
+              <Text style={s.label}>Tipo de desconto</Text>
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                {(['percent', 'fixed'] as const).map((tipo) => (
+                  <TouchableOpacity
+                    key={tipo}
+                    testID={`hs-cupom-tipo-${tipo}`}
+                    accessibilityRole="button"
+                    onPress={() => setCupom('discountType', tipo)}
+                    style={{ paddingVertical: 9, paddingHorizontal: 14, borderRadius: 8, backgroundColor: cupomForm.discountType === tipo ? C.blue : C.surface2, borderWidth: 1, borderColor: cupomForm.discountType === tipo ? C.blue : C.line }}
+                  >
+                    <Text style={{ color: C.white, fontSize: 12 }}>{tipo === 'percent' ? 'Percentual (%)' : 'Valor fixo (R$)'}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                <View style={{ flex: 1, minWidth: 180 }}><Field label="Código" value={cupomForm.code} onChangeText={(valor) => setCupom('code', valor.toUpperCase())} placeholder="HYPE40" /></View>
+                {cupomForm.discountType === 'fixed' ? (
+                  <View style={{ flex: 1, minWidth: 130 }}><Field label="Valor fixo (R$)" value={cupomForm.fixedValue} onChangeText={(valor) => setCupom('fixedValue', valor)} keyboardType="numeric" placeholder="20" /></View>
+                ) : (
+                  <View style={{ flex: 1, minWidth: 130 }}><Field label="Percentual (%)" value={cupomForm.percent} onChangeText={(valor) => setCupom('percent', valor)} keyboardType="numeric" placeholder="15" /></View>
+                )}
+                <View style={{ flex: 1, minWidth: 130 }}><Field label="Valor mínimo (R$)" value={cupomForm.minValue} onChangeText={(valor) => setCupom('minValue', valor)} keyboardType="numeric" /></View>
+                <View style={{ flex: 1, minWidth: 130 }}><Field label="Teto do desconto (R$)" value={cupomForm.maxDiscount} onChangeText={(valor) => setCupom('maxDiscount', valor)} keyboardType="numeric" placeholder="Vazio = sem teto" /></View>
+                <View style={{ flex: 1, minWidth: 140 }}><Field label="Início (AAAA-MM-DD)" value={cupomForm.validFrom} onChangeText={(valor) => setCupom('validFrom', valor)} placeholder="2026-01-01" /></View>
+                <View style={{ flex: 1, minWidth: 140 }}><Field label="Validade (AAAA-MM-DD)" value={cupomForm.validUntil} onChangeText={(valor) => setCupom('validUntil', valor)} placeholder="2026-12-31" /></View>
+                <View style={{ flex: 1, minWidth: 130 }}><Field label="Limite de usos" value={cupomForm.usageLimit} onChangeText={(valor) => setCupom('usageLimit', valor)} keyboardType="numeric" placeholder="Vazio = ilimitado" /></View>
+                <View style={{ flex: 1, minWidth: 180 }}><Field label="IDs dos produtos" value={cupomForm.eligibleProducts} onChangeText={(valor) => setCupom('eligibleProducts', valor)} placeholder="12, 25, 30" /></View>
+                <View style={{ flex: 1, minWidth: 180 }}><Field label="IDs das categorias" value={cupomForm.eligibleCategories} onChangeText={(valor) => setCupom('eligibleCategories', valor)} placeholder="3, 7" /></View>
+                <View style={{ flex: 1, minWidth: 220 }}><Field label="Clientes exclusivos (ID ou e-mail)" value={cupomForm.exclusiveCustomers} onChangeText={(valor) => setCupom('exclusiveCustomers', valor)} placeholder="18, doador@email.com" /></View>
+                <View style={{ flex: 2, minWidth: 260 }}><Field label="Condições exibidas ao cliente" value={cupomForm.conditionsText} onChangeText={(valor) => setCupom('conditionsText', valor)} multiline placeholder="Texto livre, sem condições inventadas" /></View>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 24, flexWrap: 'wrap' }}>
+                <TouchableOpacity testID="hs-cupom-ativo" accessibilityRole="checkbox" accessibilityState={{ checked: cupomForm.active }} onPress={() => setCupom('active', !cupomForm.active)}>
+                  <Text style={{ color: cupomForm.active ? '#86EFAC' : C.muted, fontSize: 13 }}>{cupomForm.active ? '☑ Ativo' : '☐ Inativo'}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity testID="hs-cupom-acumulavel" accessibilityRole="checkbox" accessibilityState={{ checked: cupomForm.stackable }} onPress={() => setCupom('stackable', !cupomForm.stackable)}>
+                  <Text style={{ color: cupomForm.stackable ? '#86EFAC' : C.muted, fontSize: 13 }}>{cupomForm.stackable ? '☑ Acumulável no cadastro' : '☐ Não acumulável no cadastro'}</Text>
+                </TouchableOpacity>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Button title="Salvar cupom" small onPress={() => void salvarCupom()} disabled={!cupomForm.code.trim() || (cupomForm.discountType === 'fixed' ? !(Number(cupomForm.fixedValue) > 0) : !(Number(cupomForm.percent) > 0))} />
+                <Button title="Cancelar" variant="outline" small onPress={() => setCupomFormAberto(false)} />
+              </View>
+            </View>
+          ) : null}
+
+          <ScrollView horizontal>
+            <View style={[s.table, { minWidth: 820 }]}>
+              <View style={s.tableHead}>
+                <Text style={[s.th, { flex: 1.2 }]}>Código</Text>
+                <Text style={[s.th, { flex: 0.6 }]}>Desconto</Text>
+                <Text style={[s.th, { flex: 0.8 }]}>Mínimo</Text>
+                <Text style={[s.th, { flex: 0.8 }]}>Teto</Text>
+                <Text style={[s.th, { flex: 1.2 }]}>Validade</Text>
+                <Text style={[s.th, { flex: 0.8 }]}>Usos</Text>
+                <Text style={[s.th, { flex: 0.7 }]}>Status</Text>
+                <Text style={[s.th, { flex: 1.5 }]}>Ações</Text>
+              </View>
+              {cupons.map((cupom) => (
+                <View key={cupom.code} style={s.tableRow}>
+                  <Text testID={`hs-cupom-linha-${cupom.code}`} style={[s.td, { flex: 1.2, fontWeight: '800' }]}>{cupom.code}</Text>
+                  <Text style={[s.td, { flex: 0.6 }]}>{cupom.discount_type === 'fixed' ? `${money(Number(cupom.fixed_value ?? 0))} OFF` : `${cupom.percent}%`}</Text>
+                  <Text style={[s.td, { flex: 0.8 }]}>{money(Number(cupom.min_value ?? 0))}</Text>
+                  <Text style={[s.td, { flex: 0.8 }]}>{cupom.max_discount === null ? '—' : money(Number(cupom.max_discount))}</Text>
+                  <Text style={[s.td, { flex: 1.2 }]}>{cupom.valid_from || 'início'} → {cupom.valid_until || 'sem fim'}</Text>
+                  <Text style={[s.td, { flex: 0.8 }]}>{cupom.used_count}{cupom.usage_limit ? `/${cupom.usage_limit}` : ''}</Text>
+                  <Text style={[s.td, { flex: 0.7, color: Boolean(cupom.active) ? '#86EFAC' : '#FCA5A5' }]}>{Boolean(cupom.active) ? 'Ativo' : 'Inativo'}</Text>
+                  <View style={{ flex: 1.5, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                    <TouchableOpacity testID={`hs-cupom-editar-${cupom.code}`} onPress={() => abrirEditarCupom(cupom)}><Text style={{ color: C.blueLight, fontSize: 11 }}>Editar</Text></TouchableOpacity>
+                    <TouchableOpacity testID={`hs-cupom-status-${cupom.code}`} onPress={() => void alternarCupom(cupom)}><Text style={{ color: C.blueLight, fontSize: 11 }}>{Boolean(cupom.active) ? 'Desativar' : 'Ativar'}</Text></TouchableOpacity>
+                    <TouchableOpacity testID={`hs-cupom-excluir-${cupom.code}`} onPress={() => void excluirCupom(cupom)}><Text style={{ color: '#FCA5A5', fontSize: 11 }}>Excluir</Text></TouchableOpacity>
+                  </View>
+                </View>
+              ))}
+              {cupons.length === 0 ? <View style={{ padding: 30 }}><Text style={s.mutedText}>Nenhum cupom cadastrado.</Text></View> : null}
+            </View>
+          </ScrollView>
+        </View>
+      ) : null}
+
+      {!loading && tab === 'usuarios' ? (
+        <View>
+          <ScrollView horizontal>
+            <View style={[s.table, { minWidth: 640 }]}>
+              <View style={s.tableHead}>
+                <Text style={[s.th, { flex: 1.5 }]}>Nome</Text>
+                <Text style={[s.th, { flex: 1.5 }]}>E-mail</Text>
+                <Text style={[s.th, { flex: 0.7 }]}>Pedidos</Text>
+                <Text style={[s.th, { flex: 1.3 }]}>Perfil</Text>
+                <Text style={[s.th, { flex: 1 }]}>Ações</Text>
+              </View>
+              {users.map((target) => (
+                <View key={target.id} style={s.tableRow}>
+                  <Text style={[s.td, { flex: 1.5 }]} numberOfLines={1}>{target.name}</Text>
+                  <Text style={[s.td, { flex: 1.5, color: C.muted }]} numberOfLines={1}>{target.email}</Text>
+                  <Text style={[s.td, { flex: 0.7 }]}>{target.orders}</Text>
+                  <Text style={[s.td, { flex: 1.3, color: target.role === 'admin' ? C.blueLight : C.white }]}>{target.role}</Text>
+                  <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                    <TouchableOpacity onPress={() => void changeRole(target)}>
+                      <Text style={{ color: C.blueLight, fontSize: 11 }}>{target.role === 'admin' ? 'Cliente' : 'Admin'}</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => void deleteUser(target)}>
+                      <Text style={{ color: '#FCA5A5', fontSize: 11 }}>Excluir</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </ScrollView>
+          {users.length === 0 ? <EmptyView title="Nenhum usuário" text="Os usuários cadastrados aparecerão aqui." /> : null}
+        </View>
+      ) : null}
+
       {!loading && tab === 'hypefind' ? (
         <View style={{ gap: 18 }}>
           <Text style={s.pageText}>Estatísticas de buscas e informações gerais de utilização do HYPE FIND. Dados privados, tokens e configurações secretas não são exibidos.</Text>
@@ -2183,10 +2367,10 @@ export function AdminScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <Text style={{ color: C.white, fontWeight: '800', flex: 1 }}>Preview do rascunho — {previewLargura}px</Text>
           <Text style={{ color: C.muted, fontSize: 11, flexBasis: '100%' }}>Textos e imagens já salvos aparecem aqui; alterações ainda não salvas não aparecem.</Text>
-          {([1280, 768, 390] as const).map((largura) => (
+          {([1280, 768, 430, 390, 320] as const).map((largura) => (
             <TouchableOpacity key={largura} onPress={() => setPreviewLargura(largura)}>
               <Text style={{ color: previewLargura === largura ? C.blueLight : C.muted, fontWeight: '800' }}>
-                {largura === 1280 ? 'Desktop' : largura === 768 ? 'Tablet' : 'Celular'}
+                {largura === 1280 ? 'Desktop' : largura === 768 ? 'Tablet' : `${largura}px`}
               </Text>
             </TouchableOpacity>
           ))}

@@ -51,6 +51,19 @@ test('cupomSchema rejeita código inválido, percentual fora da faixa e datas in
   assert.equal(cupomSchema.safeParse({ ...basico, validFrom: '2026-12-01', validUntil: '2026-01-01' }).success, false);
 });
 
+test('cupomSchema aceita valor fixo sem percentual e aplica padrão percentual', () => {
+  const resultado = cupomSchema.parse({ code: 'hype20', discountType: 'fixed', fixedValue: 20 });
+  assert.equal(resultado.discountType, 'fixed');
+  assert.equal(resultado.fixedValue, 20);
+  assert.equal(cupomSchema.parse(basico).discountType, 'percent');
+});
+
+test('cupomSchema exige valor positivo no cupom fixo e rejeita tipo desconhecido', () => {
+  assert.equal(cupomSchema.safeParse({ code: 'hype20', discountType: 'fixed' }).success, false);
+  assert.equal(cupomSchema.safeParse({ code: 'hype20', discountType: 'fixed', fixedValue: 0 }).success, false);
+  assert.equal(cupomSchema.safeParse({ ...basico, discountType: 'percentual' }).success, false);
+});
+
 test('comprovanteValido aceita PNG, JPEG, WebP e PDF pelo cabeçalho real', () => {
   assert.equal(comprovanteValido(dataUrl('image/png', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))), true);
   assert.equal(comprovanteValido(dataUrl('image/jpeg', Buffer.from([0xff, 0xd8, 0xff]))), true);

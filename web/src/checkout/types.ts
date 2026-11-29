@@ -33,7 +33,9 @@ export interface CheckoutForm {
 
 export interface CheckoutCoupon {
   code: string;
+  discountType?: 'percent' | 'fixed';
   percent: number;
+  fixedValue?: number | null;
   minValue: number;
   maxDiscount: number | null;
   validFrom: string | null;

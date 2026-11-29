@@ -11,18 +11,25 @@ adminCategoriesRouter.use(requireAdmin);
 export const categoryCreateSchema = z.object({
   name: z.string().trim().min(2).max(100),
   slug: z.string().trim().max(120).optional(),
+  active: z.boolean().default(true),
+  sortOrder: z.number().int().default(0),
 });
-export const categoryUpdateSchema = categoryCreateSchema.partial();
+export const categoryUpdateSchema = z.object({
+  name: z.string().trim().min(2).max(100).optional(),
+  slug: z.string().trim().max(120).optional(),
+  active: z.boolean().optional(),
+  sortOrder: z.number().int().optional(),
+});
 export const categoryDeleteSchema = z.object({
   targetCategoryId: z.number().int().positive().optional(),
 });
 
-type CategoryRow = RowDataPacket & { id: number; name: string; slug: string };
+type CategoryRow = RowDataPacket & { id: number; name: string; slug: string; active: number; sort_order: number };
 type CountRow = RowDataPacket & { total: number };
 
 adminCategoriesRouter.get('/categories', async (_req, res) => {
   try {
-    const categorias = await query<CategoryRow[]>('SELECT id, name, slug FROM categories ORDER BY name ASC');
+    const categorias = await query<CategoryRow[]>('SELECT id, name, slug, active, sort_order FROM categories ORDER BY sort_order ASC, name ASC');
     const produtos = await query<CountRow[]>(
       'SELECT category_id AS id, COUNT(*) AS total FROM products GROUP BY category_id',
     );
@@ -51,10 +58,10 @@ adminCategoriesRouter.post('/categories', async (req, res) => {
       return;
     }
     const result = await query<{ insertId: number }>(
-      'INSERT INTO categories (name, slug) VALUES (:name, :slug)',
-      { name: data.name, slug },
+      'INSERT INTO categories (name, slug, active, sort_order) VALUES (:name, :slug, :active, :sortOrder)',
+      { name: data.name, slug, active: data.active ? 1 : 0, sortOrder: data.sortOrder },
     );
-    res.status(201).json({ id: result.insertId, slug, name: data.name });
+    res.status(201).json({ id: result.insertId, slug, name: data.name, active: data.active, sortOrder: data.sortOrder });
   } catch (error) {
     if (error instanceof z.ZodError) {
       res.status(400).json({ error: error.issues[0]?.message ?? 'Dados inválidos.' });
@@ -73,7 +80,7 @@ adminCategoriesRouter.put('/categories/:id', async (req, res) => {
       res.status(400).json({ error: 'Informe ao menos um campo para alterar.' });
       return;
     }
-    const atual = await query<CategoryRow[]>('SELECT id, name, slug FROM categories WHERE id = :id LIMIT 1', { id });
+    const atual = await query<CategoryRow[]>('SELECT id, name, slug, active, sort_order FROM categories WHERE id = :id LIMIT 1', { id });
     if (!atual.length) {
       res.status(404).json({ error: 'Categoria não encontrada.' });
       return;
@@ -92,8 +99,10 @@ adminCategoriesRouter.put('/categories/:id', async (req, res) => {
       res.status(409).json({ error: 'Já existe categoria com este nome ou slug.' });
       return;
     }
-    await query('UPDATE categories SET name = :name, slug = :slug WHERE id = :id', { name: nome, slug, id });
-    res.json({ ok: true, id, name: nome, slug });
+    const active = data.active === undefined ? Number(atual[0].active ?? 1) : (data.active ? 1 : 0);
+    const sortOrder = data.sortOrder ?? Number(atual[0].sort_order ?? 0);
+    await query('UPDATE categories SET name = :name, slug = :slug, active = :active, sort_order = :sortOrder WHERE id = :id', { name: nome, slug, active, sortOrder, id });
+    res.json({ ok: true, id, name: nome, slug, active, sortOrder });
   } catch (error) {
     if (error instanceof z.ZodError) {
       res.status(400).json({ error: error.issues[0]?.message ?? 'Dados inválidos.' });

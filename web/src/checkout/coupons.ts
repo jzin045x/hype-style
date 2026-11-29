@@ -48,7 +48,9 @@ export function calcularDesconto(params: {
   if (base <= 0) {
     return { percentual: 0, desconto: 0, total: subtotal, codigo: '', indisponivel: 'Este cupom não se aplica aos itens do carrinho.' };
   }
-  let desconto = Number((base * Number(cupom.percent) / 100).toFixed(2));
+  let desconto = cupom.discountType === 'fixed'
+    ? Math.min(Number(cupom.fixedValue ?? 0), base)
+    : Number((base * Number(cupom.percent) / 100).toFixed(2));
   const teto = cupom.maxDiscount;
   if (teto !== null && Number.isFinite(teto) && teto > 0 && desconto > teto) desconto = teto;
   return {

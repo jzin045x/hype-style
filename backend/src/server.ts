@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { checkConnection } from './db.js';
+import { garantirSchemaCatalogo } from './catalog-upgrade-schema.js';
 import { authRouter } from './routes/auth.js';
 import { renderAuthRouter } from './routes/render-auth.js';
 import { tccRouter } from './routes/tcc-extra.js';
@@ -61,6 +62,7 @@ app.use(express.json({ limit: '3mb' }));
 app.get('/api/health', async (_req, res) => {
   try {
     await checkConnection();
+    await garantirSchemaCatalogo();
     res.json({ ok: true, service: 'hype-style-api' });
   } catch {
     res.status(503).json({ ok: false, error: 'Banco de dados indisponível.' });
@@ -123,6 +125,12 @@ app.use((error: unknown, _req: express.Request, res: express.Response, _next: ex
 try {
   await checkConnection();
   console.log('✅ MySQL conectado');
+  try {
+    await garantirSchemaCatalogo();
+    console.log('✅ Schema de catálogo verificado');
+  } catch (error) {
+    console.error('⚠️ Não foi possível aplicar o schema aditivo do catálogo:', error);
+  }
   app.listen(port, () => {
     const urlPublica = process.env.RENDER_EXTERNAL_URL || config.corsOrigins[0];
     console.log(urlPublica ? `🚀 HYPE STYLE rodando em ${urlPublica}` : `🚀 HYPE STYLE rodando na porta ${port}`);

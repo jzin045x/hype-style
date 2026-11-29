@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { query } from '../db.js';
+import { SQL_PRECO_EFETIVO } from '../commerce-rules.js';
 import { requireAuth } from '../middleware/auth.js';
 import type { ProductRow } from '../types.js';
 
@@ -31,8 +32,10 @@ async function readCart(cartId: number) {
     stock: number;
     subtotal: number;
   }[]>(
-    `SELECT ci.id, ci.product_id, ci.quantity, p.name, p.slug, p.price,
-            p.image_url, p.stock, (ci.quantity * p.price) AS subtotal
+    `SELECT ci.id, ci.product_id, ci.quantity, p.name, p.slug,
+            ${SQL_PRECO_EFETIVO} AS price,
+            p.image_url, p.stock,
+            (ci.quantity * ${SQL_PRECO_EFETIVO}) AS subtotal
      FROM cart_items ci
      JOIN products p ON p.id = ci.product_id
      WHERE ci.cart_id = :cartId

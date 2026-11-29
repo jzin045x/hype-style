@@ -175,7 +175,7 @@ export function ProductCard({ product, hideName, hideBadge, showBrand }: { produ
         <Text style={s.productCategory}>{product.category_name}</Text>
         {!hideName ? <Text style={s.productName}>{product.name}</Text> : null}
         <View style={s.rowBetween}>
-          <Text style={[s.price, hideName && { marginTop: 18 }]}>{priceLabel(product.price)}</Text>
+          <Text style={[s.price, hideName && { marginTop: 18 }]}>{priceLabel(Number(product.effective_price ?? product.price))}</Text>
           <View style={s.roundLink}>
             <Text style={{ color: C.white, fontSize: 16 }}>→</Text>
           </View>

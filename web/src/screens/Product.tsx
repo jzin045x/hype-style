@@ -10,6 +10,8 @@ import { useSiteConfig } from '../site-config';
 import { C, s } from '../theme';
 import { DIRECT_PARAM, guardarCompraDireta } from '../checkout/direct';
 
+const precoDe = (p: ProductType) => Number(p.effective_price ?? p.price);
+
 /** Destaque da compra direta: preto, azul elétrico e brilho discreto. */
 const estiloCompraDireta = StyleSheet.create({
   botao: {
@@ -85,7 +87,7 @@ export function ProductScreen() {
 
   async function addToCart() {
     if (!product) return;
-    if (Number(product.price) <= 0) {
+    if (precoDe(product) <= 0) {
       show('Preço a definir. Este produto ainda não pode ser comprado.', true);
       return;
     }
@@ -107,7 +109,7 @@ export function ProductScreen() {
     if (!product) return;
     const opcoes = (product.sizes ?? '').split(',').map((parte) => parte.trim()).filter(Boolean);
     const problemas: string[] = [];
-    if (Number(product.price) <= 0) problemas.push('Preço a definir. Este produto ainda não pode ser comprado.');
+    if (precoDe(product) <= 0) problemas.push('Preço a definir. Este produto ainda não pode ser comprado.');
     if (product.stock <= 0) problemas.push('Produto esgotado.');
     if (opcoes.length > 0 && !tamanho) problemas.push(`Escolha o tamanho antes de continuar: ${opcoes.join(', ')}.`);
     if (!Number.isInteger(quantity) || quantity < 1) problemas.push('Informe uma quantidade válida.');
@@ -125,7 +127,7 @@ export function ProductScreen() {
       size: tamanho,
       name: product.name,
       slug: product.slug,
-      price: Number(product.price),
+      price: precoDe(product),
       imageUrl: product.image_url,
     }];
     const token = guardarCompraDireta(itens);
@@ -143,8 +145,8 @@ export function ProductScreen() {
 
   const tamanhos = (product.sizes ?? '').split(',').map((parte) => parte.trim()).filter(Boolean);
   const cores = (product.colors ?? '').split(',').map((parte) => parte.trim()).filter(Boolean);
-  const buyable = Number(product.price) > 0 && product.stock > 0;
-  const buttonTitle = Number(product.price) <= 0
+  const buyable = precoDe(product) > 0 && product.stock > 0;
+  const buttonTitle = precoDe(product) <= 0
     ? 'Preço a definir'
     : product.stock > 0 ? 'Adicionar ao carrinho' : 'Esgotado';
 
@@ -181,7 +183,7 @@ export function ProductScreen() {
               </View>
             ) : null}
             {product.brand ? <Text style={{ color: C.muted, fontSize: 13, marginTop: 8 }}>{product.brand}</Text> : null}
-            <Text style={s.priceBlue}>{priceLabel(product.price)}</Text>
+            <Text style={s.priceBlue}>{priceLabel(precoDe(product))}</Text>
             <Text style={s.detailDescription}>{product.description || 'Descrição a definir.'}</Text>
             <View style={s.detailMeta}>
               <View style={s.metaPill}><Text style={s.metaText}>Frete para todo o Brasil</Text></View>

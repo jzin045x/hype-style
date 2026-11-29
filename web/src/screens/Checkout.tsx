@@ -256,6 +256,10 @@ export function CheckoutScreen() {
   });
   const desconto = descontoInfo.desconto;
   const total = descontoInfo.total;
+  // Cupom de valor fixo tem percentual 0; mostra o valor aplicado no rótulo.
+  const rotuloDesconto = cupomEscolhido?.discountType === 'fixed'
+    ? money(desconto)
+    : `${descontoInfo.percentual}%`;
 
   function aplicarDoador() {
     setPendenteDoador(false);
@@ -415,7 +419,7 @@ export function CheckoutScreen() {
           entrega: `${payload.shippingAddress}, ${payload.shippingCity} - ${payload.shippingZip}`,
           local_entrada: 'site',
           local_saida: 'entrega',
-          observacao: `Pagamento: ${payment}${desconto ? ` · Desconto ${descontoInfo.percentual}% (${money(desconto)})` : ''}`,
+          observacao: `Pagamento: ${payment}${desconto ? ` · Desconto ${rotuloDesconto} (${money(desconto)})` : ''}`,
           total: Number(resultado.total),
         });
       } catch {
@@ -497,7 +501,7 @@ export function CheckoutScreen() {
         />
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 26, alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, minWidth: 320 }}>
+          <View nativeID="hs-checkout-columns" style={{ flex: 1, minWidth: 320 }}>
             {etapa === 'entrega' ? (
               <DeliveryStep
                 form={form} setCampo={setCampo} onCepChange={aoMudarCep}
@@ -544,7 +548,7 @@ export function CheckoutScreen() {
           </View>
           <OrderSummary
             itens={itensCheckout} subtotal={subtotalCheckout} desconto={desconto}
-            percentual={descontoInfo.percentual} total={total}
+            percentual={descontoInfo.percentual} rotuloDesconto={rotuloDesconto} total={total}
             cupomAplicado={descontoInfo.codigo}
             acaoTitulo={etapa === 'entrega' ? 'Continuar para pagamento' : 'Finalizar pedido'}
             onAcao={() => { if (etapa === 'entrega') { if (validarEntrega()) irPara('pagamento'); } else void finalizar(); }}

@@ -5,6 +5,7 @@ import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { pool, query } from '../db.js';
 import { isAdminAutorizado, requireAuth } from '../middleware/auth.js';
 import { arquivoValido } from '../utils/image.js';
+import { calcularDescontoCupom, precoEfetivo } from '../commerce-rules.js';
 import { calcularIdade, precisaDeAutorizacao } from './guardian-authorization.js';
 
 export const ordersRouter = Router();
@@ -50,7 +51,9 @@ interface CartItem {
 
 interface CupomRow {
   code: string;
+  discount_type?: string;
   percent: number | string;
+  fixed_value?: number | string | null;
   min_value: number | string | null;
   max_discount: number | string | null;
   valid_from: string | null;
@@ -121,12 +124,12 @@ ordersRouter.post('/', async (req, res) => {
       const parametros: Record<string, number> = {};
       ids.forEach((id, indice) => { parametros[`id${indice}`] = id; });
       const [encontrados] = await connection.execute<RowDataPacket[]>(
-        `SELECT id, name, price, stock, sizes, active, category_id FROM products WHERE id IN (${marcadores})`,
+        `SELECT id, name, price, promo_price, stock, sizes, active, category_id FROM products WHERE id IN (${marcadores})`,
         parametros,
       );
       const porId = new Map(
         (encontrados as unknown as Array<{
-          id: number; name: string; price: number; stock: number; sizes: string | null; active: number; category_id: number | null;
+          id: number; name: string; price: number; promo_price: number | null; stock: number; sizes: string | null; active: number; category_id: number | null;
         }>).map((produto) => [Number(produto.id), produto]),
       );
 
@@ -137,7 +140,8 @@ ordersRouter.post('/', async (req, res) => {
           res.status(404).json({ error: 'Um dos produtos da compra não está mais disponível.' });
           return;
         }
-        if (Number(produto.price) <= 0) {
+        const preco = precoEfetivo(produto.price, produto.promo_price);
+        if (preco <= 0) {
           await connection.rollback();
           res.status(400).json({ error: `Preço a definir para "${produto.name}".` });
           return;
@@ -158,7 +162,7 @@ ordersRouter.post('/', async (req, res) => {
           product_id: Number(produto.id),
           quantity: escolhido.quantity,
           name: String(produto.name),
-          price: Number(produto.price),
+          price: preco,
           stock: Number(produto.stock),
           size: tamanhos.length > 0 ? tamanho : null,
           category_id: produto.category_id ?? null,
@@ -176,12 +180,13 @@ ordersRouter.post('/', async (req, res) => {
       }
       cartId = cartRows[0].id;
       const [itemRows] = await connection.execute<RowDataPacket[]>(
-        `SELECT ci.product_id, ci.quantity, p.name, p.price, p.stock, p.category_id
+        `SELECT ci.product_id, ci.quantity, p.name, p.price, p.promo_price, p.stock, p.category_id
          FROM cart_items ci JOIN products p ON p.id = ci.product_id
          WHERE ci.cart_id = :cartId AND p.active = 1`,
         { cartId },
       );
-      items = itemRows as unknown as CartItem[];
+      items = (itemRows as unknown as Array<Omit<CartItem, 'price'> & { price: number | string; promo_price: number | string | null }>)
+        .map((item) => ({ ...item, price: precoEfetivo(item.price, item.promo_price) }));
       if (!items.length) {
         await connection.rollback();
         res.status(400).json({ error: 'Seu carrinho está vazio.' });
@@ -247,6 +252,8 @@ ordersRouter.post('/', async (req, res) => {
     );
     const usuario = usuarios[0] as { is_donor?: number; email?: string } | undefined;
     let percentual = 0;
+    let tipoDesconto: 'percent' | 'fixed' = 'percent';
+    let valorFixo: number | null = null;
     let baseDesconto = subtotal;
     let tetoDesconto: number | null = null;
     let cupomAplicado: string | null = null;
@@ -282,7 +289,7 @@ ordersRouter.post('/', async (req, res) => {
           return;
         }
         const [cupons] = await connection.execute<RowDataPacket[]>(
-          `SELECT code, percent, min_value, max_discount, valid_from, valid_until,
+          `SELECT code, discount_type, percent, fixed_value, min_value, max_discount, valid_from, valid_until,
                   eligible_products, eligible_categories, usage_limit, used_count,
                   exclusive_customers, stackable
            FROM coupons WHERE code = :code AND active = 1
@@ -371,7 +378,14 @@ ordersRouter.post('/', async (req, res) => {
               return;
             }
           }
-          percentual = Number(encontrado.percent);
+          tipoDesconto = encontrado.discount_type === 'fixed' ? 'fixed' : 'percent';
+          valorFixo = tipoDesconto === 'fixed' ? Number(encontrado.fixed_value ?? 0) : null;
+          if (tipoDesconto === 'fixed' && !(Number.isFinite(valorFixo) && Number(valorFixo) > 0)) {
+            await connection.rollback();
+            res.status(400).json({ error: 'Cupom inválido ou expirado.' });
+            return;
+          }
+          percentual = tipoDesconto === 'fixed' ? 0 : Number(encontrado.percent);
           cupomAplicado = String(encontrado.code);
           const teto = encontrado.max_discount === null ? null : Number(encontrado.max_discount);
           tetoDesconto = teto !== null && Number.isFinite(teto) && teto > 0 ? teto : null;
@@ -383,8 +397,13 @@ ordersRouter.post('/', async (req, res) => {
       }
     }
 
-    let desconto = Number((baseDesconto * percentual / 100).toFixed(2));
-    if (tetoDesconto !== null && desconto > tetoDesconto) desconto = tetoDesconto;
+    const desconto = calcularDescontoCupom({
+      tipo: tipoDesconto,
+      percent: percentual,
+      fixedValue: valorFixo,
+      base: baseDesconto,
+      teto: tetoDesconto,
+    });
     const total = Number((subtotal - desconto).toFixed(2));
 
     // Endereco vai para a tabela addresses na mesma transacao do pedido.

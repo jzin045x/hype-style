@@ -73,6 +73,8 @@ CREATE TABLE IF NOT EXISTS categories (
   id         INT UNSIGNED AUTO_INCREMENT COMMENT 'Identificador unico da categoria' PRIMARY KEY,
   name       VARCHAR(100) NOT NULL COMMENT 'Nome exibido da categoria',
   slug       VARCHAR(120) NOT NULL COMMENT 'Slug unico usado nas URLs' UNIQUE,
+  active     TINYINT(1) NOT NULL DEFAULT 1 COMMENT 'Indica se a categoria aparece no catalogo',
+  sort_order INT NOT NULL DEFAULT 0 COMMENT 'Ordem de exibicao das categorias',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Data de criacao'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Categorias do catalogo de produtos';
 
@@ -86,13 +88,16 @@ CREATE TABLE IF NOT EXISTS products (
   slug        VARCHAR(200) NOT NULL COMMENT 'Slug unico usado nas URLs e imagens' UNIQUE,
   description TEXT NOT NULL COMMENT 'Descricao detalhada exibida no catalogo',
   price       DECIMAL(10,2) NOT NULL DEFAULT 0 COMMENT 'Preco de venda (0 em rascunhos sem preco)',
+  promo_price DECIMAL(10,2) NULL COMMENT 'Preco promocional exibido quando menor que o preco',
   stock       INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Quantidade disponivel em estoque',
   image_url   VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'Caminho da foto do produto',
   badge       VARCHAR(40) DEFAULT NULL COMMENT 'Selo opcional (NOVO, OFERTA, etc.)',
   brand       VARCHAR(80) DEFAULT NULL COMMENT 'Marca identificada no nome do arquivo',
   sizes       VARCHAR(255) DEFAULT NULL COMMENT 'Tamanhos informados no review',
   colors      VARCHAR(255) DEFAULT NULL COMMENT 'Cores informadas no review',
+  variants_json TEXT NULL COMMENT 'Variantes estruturadas (tamanho, cor e estoque)',
   featured    TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Indica se e destaque na home',
+  sort_order  INT NOT NULL DEFAULT 0 COMMENT 'Ordem manual no catalogo',
   active      TINYINT(1) NOT NULL DEFAULT 1 COMMENT 'Indica se esta visivel no catalogo',
   status      ENUM('draft','published') NOT NULL DEFAULT 'published' COMMENT 'Rascunho ou publicado',
   import_batch INT UNSIGNED DEFAULT NULL COMMENT 'Lote de importacao de origem',

@@ -6,7 +6,14 @@ import { config } from '../config.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { slugify } from '../utils.js';
 import { garantirTabelasHypeFindV2 } from '../hype-find-v2-migrate.js';
+import { normalizarVariantes, variantesParaFiltros } from '../commerce-rules.js';
 import type { ProductImageRow, ProductRow } from '../types.js';
+
+const varianteSchema = z.object({
+  size: z.string().trim().min(1).max(20),
+  color: z.string().trim().min(1).max(40),
+  stock: z.number().int().min(0).nullable().optional(),
+});
 
 let schemaHypeFindPromise: Promise<void> | null = null;
 function garantirSchemaHypeFind(): Promise<void> {
@@ -27,14 +34,17 @@ export const productCreateSchema = z.object({
   categoryId: z.number().int().positive(),
   description: z.string().trim().max(4000).default(''),
   price: z.number().min(0),
+  promoPrice: z.number().min(0).nullable().optional(),
   stock: z.number().int().min(0),
   imageUrl: z.string().trim().max(255).default(''),
   badge: z.string().trim().max(40).nullable().optional(),
   featured: z.boolean().default(false),
+  sortOrder: z.number().int().default(0),
   active: z.boolean().default(true),
   brand: z.string().trim().max(80).nullable().optional(),
   sizes: z.string().trim().max(255).nullable().optional(),
   colors: z.string().trim().max(255).nullable().optional(),
+  variants: z.array(varianteSchema).max(100).default([]),
   status: z.enum(['draft', 'published']).default('published'),
 });
 
@@ -44,16 +54,32 @@ const productEditSchema = z.object({
   categoryId: z.number().int().positive(),
   description: z.string().trim().max(4000).default(''),
   price: z.number().min(0),
+  promoPrice: z.number().min(0).nullable().optional(),
   stock: z.number().int().min(0),
   imageUrl: z.string().trim().max(255).default(''),
   badge: z.string().trim().max(40).nullable().optional(),
   featured: z.boolean().default(false),
+  sortOrder: z.number().int().default(0),
   active: z.boolean().default(true),
   brand: z.string().trim().max(80).nullable().optional(),
   sizes: z.string().trim().max(255).nullable().optional(),
   colors: z.string().trim().max(255).nullable().optional(),
+  variants: z.array(varianteSchema).max(100).default([]),
   status: z.enum(['draft', 'published']).optional(),
 });
+
+function prepararProduto<T extends { variants: Array<{ size: string; color: string; stock?: number | null }>; sizes?: string | null; colors?: string | null; promoPrice?: number | null }>(data: T) {
+  const { variants, ...campos } = data;
+  const variantes = normalizarVariantes(JSON.stringify(variants));
+  const filtros = variantesParaFiltros(variantes);
+  return {
+    ...campos,
+    promoPrice: data.promoPrice ?? null,
+    variantsJson: variantes.length ? JSON.stringify(variantes) : null,
+    sizes: filtros.sizes || data.sizes || null,
+    colors: filtros.colors || data.colors || null,
+  };
+}
 
 const statusSchema = z.object({
   status: z.enum(['pending', 'paid', 'shipped', 'delivered', 'cancelled']),
@@ -90,7 +116,7 @@ adminRouter.get('/products', async (req, res) => {
       `SELECT p.*, c.name AS category_name FROM products p
        JOIN categories c ON c.id = p.category_id
        WHERE (:status IS NULL OR p.status = :status)
-       ORDER BY p.id DESC`,
+       ORDER BY p.sort_order ASC, p.id DESC`,
       { status },
     );
     const images = await query<ProductImageRow[]>(
@@ -111,7 +137,8 @@ adminRouter.get('/products', async (req, res) => {
 
 adminRouter.post('/products', async (req, res) => {
   try {
-    const data = productCreateSchema.parse(req.body);
+    const parsed = productCreateSchema.parse(req.body);
+    const data = prepararProduto(parsed);
     const baseSlug = slugify(data.name) || 'produto';
     let slug = baseSlug;
     let suffix = 2;
@@ -120,11 +147,11 @@ adminRouter.post('/products', async (req, res) => {
     }
     const result = await query<{ insertId: number }>(
       `INSERT INTO products
-        (category_id, name, slug, description, price, stock, image_url, badge, featured, active,
-          brand, sizes, colors, status)
+        (category_id, name, slug, description, price, promo_price, stock, image_url, badge, featured, sort_order, active,
+          brand, sizes, colors, variants_json, status)
        VALUES
-        (:categoryId, :name, :slug, :description, :price, :stock, :imageUrl, :badge, :featured, :active,
-          :brand, :sizes, :colors, :status)`,
+        (:categoryId, :name, :slug, :description, :price, :promoPrice, :stock, :imageUrl, :badge, :featured, :sortOrder, :active,
+          :brand, :sizes, :colors, :variantsJson, :status)`,
       {
         ...data,
         slug,
@@ -152,7 +179,7 @@ adminRouter.post('/products', async (req, res) => {
 adminRouter.put('/products/:id', async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const data = productEditSchema.parse(req.body);
+    const data = prepararProduto(productEditSchema.parse(req.body));
     const exists = await query<{ id: number; status: 'draft' | 'published' }[]>('SELECT id, status FROM products WHERE id = :id', { id });
     if (!exists.length) {
       res.status(404).json({ error: 'Produto não encontrado.' });
@@ -172,9 +199,9 @@ adminRouter.put('/products/:id', async (req, res) => {
 
     await query(
       `UPDATE products SET category_id = :categoryId, name = :name, description = :description,
-        price = :price, stock = :stock, image_url = :imageUrl, badge = :badge,
-        featured = :featured, active = :active, brand = :brand, sizes = :sizes,
-        colors = :colors, status = :status WHERE id = :id`,
+        price = :price, promo_price = :promoPrice, stock = :stock, image_url = :imageUrl, badge = :badge,
+        featured = :featured, sort_order = :sortOrder, active = :active, brand = :brand, sizes = :sizes,
+        colors = :colors, variants_json = :variantsJson, status = :status WHERE id = :id`,
       {
         ...data,
         id,

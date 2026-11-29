@@ -113,7 +113,7 @@ export function CouponCards({
             <View style={ck.cupomTopo}>
               <View style={{ flex: 1 }}>
                 <Text style={ck.cupomCodigo}>{item.code}</Text>
-                <Text style={ck.cupomPercentual}>{item.percent}% OFF</Text>
+                <Text style={ck.cupomPercentual}>{item.discountType === 'fixed' ? `${money(Number(item.fixedValue ?? 0))} OFF` : `${item.percent}% OFF`}</Text>
                 {estimativa.indisponivel ? (
                   <Text style={ck.erro}>{estimativa.indisponivel}</Text>
                 ) : (
@@ -152,7 +152,10 @@ export function CouponCards({
             </View>
             {aberto ? (
               <View nativeID={`hs-detalhes-conteudo-${item.code}`} style={ck.detalhes}>
-                <View style={ck.detalheLinha}><Text style={ck.detalheRotulo}>Percentual</Text><Text style={ck.detalheValor}>{item.percent}%</Text></View>
+                <View style={ck.detalheLinha}>
+                  <Text style={ck.detalheRotulo}>{item.discountType === 'fixed' ? 'Valor fixo' : 'Percentual'}</Text>
+                  <Text style={ck.detalheValor}>{item.discountType === 'fixed' ? money(Number(item.fixedValue ?? 0)) : `${item.percent}%`}</Text>
+                </View>
                 <View style={ck.detalheLinha}><Text style={ck.detalheRotulo}>Valor mínimo</Text><Text style={ck.detalheValor}>{item.minValue > 0 ? money(item.minValue) : 'Sem mínimo'}</Text></View>
                 <View style={ck.detalheLinha}><Text style={ck.detalheRotulo}>Teto do desconto</Text><Text style={ck.detalheValor}>{item.maxDiscount !== null ? money(item.maxDiscount) : 'Sem teto'}</Text></View>
                 <View style={ck.detalheLinha}><Text style={ck.detalheRotulo}>Validade</Text><Text style={ck.detalheValor}>{dataBR(item.validFrom)} até {dataBR(item.validUntil)}</Text></View>

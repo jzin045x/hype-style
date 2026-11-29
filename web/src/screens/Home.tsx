@@ -96,7 +96,7 @@ function DropExclusivoBanner({ cfg, navigate, sc }: { cfg: any; navigate: (to: s
     boxShadow: `0 8px 24px rgba(0,102,255,0.28)`, fontSize: 14,
   };
   const contentBlock = (
-    <View style={{ flex: 1, minWidth: 280, maxWidth: 640, alignItems: textAlign === 'center' ? 'center' : 'flex-start' as any }}>
+    <View nativeID="hs-drop-content" style={{ flex: 1, minWidth: 280, maxWidth: 640, alignItems: textAlign === 'center' ? 'center' : 'flex-start' as any }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 }}>
         <Text style={{ color: neon, fontSize: 12, fontWeight: '800', letterSpacing: 3, textTransform: 'uppercase' }}>{eyebrow}</Text>
         <View style={{ height: 1, width: 42, backgroundColor: 'rgba(255,255,255,0.55)' }} />
@@ -127,7 +127,7 @@ function DropExclusivoBanner({ cfg, navigate, sc }: { cfg: any; navigate: (to: s
   );
 
   const imageBlock = (
-    <View style={{ flex: 1, minWidth: 260, alignItems: 'center', justifyContent: 'center', position: 'relative' as any }}>
+    <View nativeID="hs-drop-image" style={{ flex: 1, minWidth: 260, alignItems: 'center', justifyContent: 'center', position: 'relative' as any }}>
       <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(circle at 50% 45%, rgba(0,191,255,0.18), rgba(0,0,0,0) 62%)`, pointerEvents: 'none' }} />
       <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(135deg, rgba(0,102,255,0.10), rgba(0,0,0,0) 45%, rgba(0,0,0,0.35))`, pointerEvents: 'none' }} />
       {image ? (
@@ -154,7 +154,7 @@ function DropExclusivoBanner({ cfg, navigate, sc }: { cfg: any; navigate: (to: s
         >
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg, rgba(0,102,255,0.06), rgba(0,0,0,0) 35%, rgba(0,191,255,0.04))', pointerEvents: 'none' }} />
           <div style={{ position: 'absolute', right: -120, bottom: -120, width: 320, height: 320, background: `radial-gradient(circle, rgba(0,191,255,${glowAlpha}), rgba(0,0,0,0) 70%)`, pointerEvents: 'none' }} />
-          <View style={{ flexDirection: (typeof window !== 'undefined' && window.innerWidth < 900 ? 'column' : (imagePosition === 'left' ? 'row-reverse' : 'row')) as any, alignItems: 'center', gap: 28, padding: 34, minHeight: height }}>
+          <View nativeID="hs-drop-inner" style={{ flexDirection: (typeof window !== 'undefined' && window.innerWidth < 900 ? 'column' : (imagePosition === 'left' ? 'row-reverse' : 'row')) as any, alignItems: 'center', gap: 28, padding: 34, minHeight: height }}>
             {contentBlock}
             {imageBlock}
           </View>

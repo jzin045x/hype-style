@@ -15,7 +15,9 @@ const data = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional();
 
 export const cupomSchema = z.object({
   code: codigo,
-  percent: z.number().min(1).max(100),
+  discountType: z.enum(['percent', 'fixed']).default('percent'),
+  percent: z.number().min(0).max(100).default(0),
+  fixedValue: z.number().min(0).nullable().optional(),
   active: z.boolean().default(true),
   minValue: z.number().min(0).default(0),
   maxDiscount: z.number().min(0).nullable().optional(),
@@ -30,19 +32,28 @@ export const cupomSchema = z.object({
 }).refine(
   (valor) => !valor.validFrom || !valor.validUntil || valor.validFrom <= valor.validUntil,
   { message: 'A data de início não pode ser depois da validade.', path: ['validUntil'] },
-);
+).superRefine((valor, ctx) => {
+  if (valor.discountType === 'fixed' && !(Number(valor.fixedValue) > 0)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Informe o valor fixo do cupom.', path: ['fixedValue'] });
+  }
+  if (valor.discountType === 'percent' && !(Number(valor.percent) > 0)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Informe o percentual do cupom.', path: ['percent'] });
+  }
+});
 
 const paraJson = (valor: unknown[] | null | undefined): string | null =>
   valor && valor.length ? JSON.stringify(valor) : null;
 
-const CAMPOS = `code, percent, active, min_value, max_discount, valid_from, valid_until,
+const CAMPOS = `code, discount_type, percent, fixed_value, active, min_value, max_discount, valid_from, valid_until,
                 eligible_products, eligible_categories, usage_limit, used_count,
                 exclusive_customers, stackable, conditions_text`;
 
 function valores(dados: z.infer<typeof cupomSchema>) {
   return {
     code: dados.code,
+    discountType: dados.discountType,
     percent: dados.percent,
+    fixedValue: dados.discountType === 'fixed' ? Number(dados.fixedValue) : null,
     active: dados.active ? 1 : 0,
     minValue: dados.minValue,
     maxDiscount: dados.maxDiscount ?? null,
@@ -92,9 +103,9 @@ adminCouponsRouter.post('/coupons', async (req, res) => {
   }
   try {
     await query<ResultSetHeader>(
-      `INSERT INTO coupons (code, percent, active, min_value, max_discount, valid_from, valid_until,
+      `INSERT INTO coupons (code, discount_type, percent, fixed_value, active, min_value, max_discount, valid_from, valid_until,
         eligible_products, eligible_categories, usage_limit, exclusive_customers, stackable, conditions_text)
-       VALUES (:code, :percent, :active, :minValue, :maxDiscount, :validFrom, :validUntil,
+       VALUES (:code, :discountType, :percent, :fixedValue, :active, :minValue, :maxDiscount, :validFrom, :validUntil,
         :eligibleProducts, :eligibleCategories, :usageLimit, :exclusiveCustomers, :stackable, :conditionsText)`,
       valores(parsed.data),
     );
@@ -117,7 +128,8 @@ adminCouponsRouter.put('/coupons/:code', async (req, res) => {
   }
   try {
     const resultado = await query<ResultSetHeader>(
-      `UPDATE coupons SET percent = :percent, active = :active, min_value = :minValue,
+      `UPDATE coupons SET discount_type = :discountType, percent = :percent, fixed_value = :fixedValue,
+        active = :active, min_value = :minValue,
         max_discount = :maxDiscount, valid_from = :validFrom, valid_until = :validUntil,
         eligible_products = :eligibleProducts, eligible_categories = :eligibleCategories,
         usage_limit = :usageLimit, exclusive_customers = :exclusiveCustomers,

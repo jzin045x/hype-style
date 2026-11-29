@@ -1,12 +1,14 @@
 import { Router } from 'express';
 import { query } from '../db.js';
+import { SQL_PRECO_EFETIVO } from '../commerce-rules.js';
 import type { CategoryRow, ProductImageRow, ProductRow } from '../types.js';
 
 export const catalogRouter = Router();
 
 const PRODUCT_FIELDS = `
-  p.id, p.category_id, p.name, p.slug, p.description, p.price, p.stock,
-  p.image_url, p.badge, p.featured, p.active, p.created_at, p.brand, p.sizes, p.colors, p.status,
+  p.id, p.category_id, p.name, p.slug, p.description, p.price, p.promo_price,
+  ${SQL_PRECO_EFETIVO} AS effective_price, p.stock, p.image_url, p.badge, p.featured, p.sort_order,
+  p.active, p.created_at, p.brand, p.sizes, p.colors, p.variants_json, p.status,
   c.name AS category_name, c.slug AS category_slug
 `;
 
@@ -16,8 +18,9 @@ catalogRouter.get('/categories', async (_req, res) => {
       SELECT c.id, c.name, c.slug, COUNT(p.id) AS total
       FROM categories c
       LEFT JOIN products p ON p.category_id = c.id AND p.active = 1 AND p.status = 'published'
+      WHERE c.active = 1
       GROUP BY c.id, c.name, c.slug
-      ORDER BY c.name
+      ORDER BY c.sort_order ASC, c.name ASC
     `);
     res.json(categories);
   } catch (error) {
@@ -108,15 +111,15 @@ catalogRouter.get('/products', async (req, res) => {
     }
 
     const sort = req.query.sort === 'price_asc'
-      ? 'p.price ASC'
+      ? `${SQL_PRECO_EFETIVO} ASC, p.sort_order ASC, p.id DESC`
       : req.query.sort === 'price_desc'
-        ? 'p.price DESC'
-        : 'p.created_at DESC';
+        ? `${SQL_PRECO_EFETIVO} DESC, p.sort_order ASC, p.id DESC`
+        : 'p.sort_order ASC, p.created_at DESC';
 
     const products = await query<ProductRow[]>(
       `SELECT ${PRODUCT_FIELDS}
        FROM products p
-       JOIN categories c ON c.id = p.category_id
+       JOIN categories c ON c.id = p.category_id AND c.active = 1
        WHERE ${where.join(' AND ')}
        ORDER BY ${sort}`,
       params,
@@ -132,7 +135,7 @@ catalogRouter.get('/products/:slug', async (req, res) => {
   try {
     const products = await query<ProductRow[]>(
       `SELECT ${PRODUCT_FIELDS} FROM products p
-       JOIN categories c ON c.id = p.category_id
+       JOIN categories c ON c.id = p.category_id AND c.active = 1
        WHERE p.slug = :slug AND p.active = 1 AND p.status = 'published'`,
       { slug: req.params.slug },
     );

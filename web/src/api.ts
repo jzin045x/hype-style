@@ -9,6 +9,8 @@ export interface AdminCategory {
   id: number;
   name: string;
   slug: string;
+  active: number | boolean;
+  sort_order: number;
   productCount: number;
 }
 
@@ -46,14 +48,18 @@ export interface Product {
   slug: string;
   description: string;
   price: number;
+  promo_price?: number | string | null;
+  effective_price?: number | string;
   stock: number;
   image_url: string;
   badge: string | null;
   featured: number;
+  sort_order?: number;
   active: number;
   brand?: string | null;
   sizes?: string | null;
   colors?: string | null;
+  variants_json?: string | null;
   status?: 'draft' | 'published';
   import_batch?: number | null;
   images?: ProductImage[];
@@ -309,7 +315,9 @@ export interface MeuCatalogoItem {
 
 export interface Coupon {
   code: string;
+  discountType?: 'percent' | 'fixed';
   percent: number;
+  fixedValue?: number | null;
   minValue: number;
   maxDiscount: number | null;
   validFrom: string | null;
@@ -325,7 +333,9 @@ export interface Coupon {
 
 type CouponRaw = {
   code: string;
+  discount_type?: string;
   percent: number | string;
+  fixed_value?: number | string | null;
   min_value?: number | string | null;
   max_discount?: number | string | null;
   valid_from?: string | null;
@@ -342,7 +352,9 @@ type CouponRaw = {
 /** Cupom como devolvido pelo CRUD administrativo (campos em snake_case). */
 export interface AdminCoupon {
   code: string;
+  discount_type?: string;
   percent: number | string;
+  fixed_value?: number | string | null;
   active: number | boolean;
   min_value: number | string;
   max_discount: number | string | null;
@@ -359,7 +371,9 @@ export interface AdminCoupon {
 
 export interface AdminCouponInput {
   code: string;
+  discountType: 'percent' | 'fixed';
   percent: number;
+  fixedValue: number | null;
   active: boolean;
   minValue: number;
   maxDiscount: number | null;
@@ -493,19 +507,28 @@ export interface AdminMeuCatalogoStats {
   items: { total: number; favorites: number; internos: number; externos: number; fotos: number; ilustrativas?: number };
 }
 
+export interface ProductVariantInput {
+  size: string;
+  color: string;
+  stock?: number | null;
+}
+
 export interface ProductInput {
   name: string;
   categoryId: number;
   description: string;
   price: number;
+  promoPrice?: number | null;
   stock: number;
   imageUrl: string;
   badge?: string | null;
   featured: boolean;
+  sortOrder?: number;
   active: boolean;
   brand?: string | null;
   sizes?: string | null;
   colors?: string | null;
+  variants?: ProductVariantInput[];
   status?: 'draft' | 'published';
 }
 
@@ -706,9 +729,9 @@ export const api = {
   siteConfigDbStatus: () => request<SiteConfigDbStatus>('/admin/site-config/db-status'),
   banners: (slot = 'home') => request<Banner[]>(`/banners?slot=${encodeURIComponent(slot)}`),
   adminCategories: () => request<AdminCategory[]>('/admin/categories'),
-  adminCreateCategory: (name: string, slug?: string) =>
-    request<{ id: number; slug: string }>('/admin/categories', { method: 'POST', body: JSON.stringify({ name, slug }) }),
-  adminUpdateCategory: (id: number, dados: { name?: string; slug?: string }) =>
+  adminCreateCategory: (name: string, slug?: string, opcoes?: { active?: boolean; sortOrder?: number }) =>
+    request<{ id: number; slug: string }>('/admin/categories', { method: 'POST', body: JSON.stringify({ name, slug, ...opcoes }) }),
+  adminUpdateCategory: (id: number, dados: { name?: string; slug?: string; active?: boolean; sortOrder?: number }) =>
     request<{ ok: boolean }>(`/admin/categories/${id}`, { method: 'PUT', body: JSON.stringify(dados) }),
   adminDeleteCategory: (id: number, targetCategoryId?: number) =>
     request<{ ok: boolean }>(`/admin/categories/${id}`, {
@@ -739,7 +762,9 @@ export const api = {
       }
       return {
         code: String(item.code),
+        discountType: item.discount_type === 'fixed' ? 'fixed' : 'percent',
         percent: Number(item.percent),
+        fixedValue: item.fixed_value === null || item.fixed_value === undefined ? null : Number(item.fixed_value),
         minValue: Number(item.min_value ?? 0),
         maxDiscount: item.max_discount === null || item.max_discount === undefined ? null : Number(item.max_discount),
         validFrom: item.valid_from ?? null,
