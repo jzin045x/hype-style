@@ -11,14 +11,11 @@ process.env.JWT_SECRET ??= 'segredo-de-teste-fronteira';
 process.env.ADMIN_EMAILS ??= 'admin@example.test';
 process.env.NODE_ENV = 'production';
 
-const { signToken } = await import('../src/middleware/auth.js');
 const { tccRouter } = await import('../src/routes/tcc-extra.js');
-const { guardianAuthorizationRouter } = await import('../src/routes/guardian-authorization.js');
 
 const app = express();
 app.use(express.json());
 app.use('/api', tccRouter);
-app.use('/api/guardian-authorizations', guardianAuthorizationRouter);
 const server = app.listen(0, '127.0.0.1');
 await new Promise<void>((resolve) => server.once('listening', resolve));
 const endereco = server.address();
@@ -38,29 +35,6 @@ test('producao nao devolve token demonstrativo de recuperacao', async () => {
   assert.equal(resposta.status, 202);
   assert.equal(corpo.token, undefined);
   assert.ok(corpo.message && corpo.message.length > 0);
-});
-
-test('producao nao cria nem confirma autorizacao demonstravel', async () => {
-  const token = signToken({ id: 1, role: 'customer', email: 'menor@example.test' });
-  const headers = { 'content-type': 'application/json', authorization: `Bearer ${token}` };
-
-  const criacao = await fetch(`${base}/guardian-authorizations`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ guardianName: 'Responsavel', guardianEmail: 'resp@example.test' }),
-  });
-  const corpoCriacao = await criacao.json() as { code?: string; error?: string };
-  assert.equal(criacao.status, 403);
-  assert.equal(corpoCriacao.code, undefined);
-
-  const confirmacao = await fetch(`${base}/guardian-authorizations/1/confirm`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ code: 'ABCD2345' }),
-  });
-  const corpoConfirmacao = await confirmacao.json() as { error?: string };
-  assert.equal(confirmacao.status, 403);
-  assert.ok(corpoConfirmacao.error);
 });
 
 test('producao nao aceita redefinir senha por codigo demonstrativo', async () => {

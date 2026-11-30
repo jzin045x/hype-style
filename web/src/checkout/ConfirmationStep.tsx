@@ -4,9 +4,10 @@ import { ck } from './styles';
 import { pagamentoLabel, type CreatedOrder } from './types';
 
 export function ConfirmationStep({
-  pedido, pagamento, itens, entrega, carteirinha, onAcompanhar, onLoja,
+  pedido, demonstrativo = false, pagamento, itens, entrega, carteirinha, onAcompanhar, onLoja,
 }: {
   pedido: CreatedOrder;
+  demonstrativo?: boolean;
   pagamento: string;
   itens: Array<{ id: number; name: string; quantity: number; price: number; size?: string }>;
   entrega: string;
@@ -17,11 +18,13 @@ export function ConfirmationStep({
   return (
     <View style={[ck.card, ck.confirmacao]}>
       <View style={ck.selo}><Text style={ck.seloTexto} aria-hidden>✓</Text></View>
-      <Text style={ck.confirmacaoTitulo}>Pedido registrado</Text>
-      <Text style={ck.numeroPedido}>Pedido real #{pedido.id}</Text>
-      <Text style={ck.pendente}>Pagamento pendente</Text>
+      <Text style={ck.confirmacaoTitulo}>{demonstrativo ? 'Simulação concluída' : 'Pedido registrado'}</Text>
+      <Text style={ck.numeroPedido}>{demonstrativo ? 'Pedido demonstrativo' : `Pedido real #${pedido.id}`}</Text>
+      <Text style={ck.pendente}>{demonstrativo ? 'Nenhuma cobrança foi feita' : 'Pagamento pendente'}</Text>
       <Text style={ck.confirmacaoTexto}>
-        Seu pedido foi criado com sucesso. Nenhum pagamento foi cobrado nesta etapa; o status continuará pendente até a confirmação.
+        {demonstrativo
+          ? 'Nenhum pedido, pagamento ou autorização legal real foi criado. Esta etapa existe apenas para a apresentação do TCC.'
+          : 'Seu pedido foi criado com sucesso. Nenhum pagamento foi cobrado nesta etapa; o status continuará pendente até a confirmação.'}
       </Text>
 
       <View style={{ width: '100%', maxWidth: 520, marginTop: 26 }}>
@@ -46,9 +49,11 @@ export function ConfirmationStep({
       </View>
 
       <View style={[ck.acoes, { width: '100%', maxWidth: 520 }]}>
-        <TouchableOpacity testID="hs-acompanhar-pedido" accessibilityRole="button" onPress={onAcompanhar} style={[ck.botao, ck.acaoMetade]}>
-          <Text style={ck.botaoTexto}>Acompanhar pedido</Text>
-        </TouchableOpacity>
+        {!demonstrativo ? (
+          <TouchableOpacity testID="hs-acompanhar-pedido" accessibilityRole="button" onPress={onAcompanhar} style={[ck.botao, ck.acaoMetade]}>
+            <Text style={ck.botaoTexto}>Acompanhar pedido</Text>
+          </TouchableOpacity>
+        ) : null}
         <TouchableOpacity testID="hs-voltar-loja" accessibilityRole="button" onPress={onLoja} style={[ck.botao, ck.botaoOutline, ck.acaoMetade]}>
           <Text style={[ck.botaoTexto, ck.botaoOutlineTexto]}>Voltar para a loja</Text>
         </TouchableOpacity>

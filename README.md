@@ -113,7 +113,9 @@ Defina `ADMIN_EMAILS` em `backend/.env` (e no painel do Render). As três contas
 
 ### Demonstração do TCC
 
-Com `NODE_ENV` diferente de `production`, recuperação de senha e autorização do responsável usam códigos fictícios e mensagens identificadas como `DEMONSTRACAO`; nenhum e-mail real é enviado. A tela mostra a prévia do "e-mail" simulado e a aprovação é feita no mesmo dispositivo. Em `NODE_ENV=production`, `/api/auth/forgot` não devolve código, `/api/auth/reset` e a confirmação local respondem `403`, e a criação de autorização também é bloqueada. Use apenas dados fictícios na apresentação.
+A autorização do responsável é uma simulação acrescentada para o TCC: o nome e o e-mail ficam apenas nesta demonstração, o CPF não é pedido nem armazenado, nenhum e-mail real é enviado e a aprovação é feita no mesmo dispositivo. Ela funciona também em `NODE_ENV=production` porque `guardianDemoMode` é habilitado por padrão; defina `GUARDIAN_DEMO_MODE=0` para desativá-la. O retorno leva a `/checkout?demo=1`, que valida a autorização no backend e termina em "Simulação concluída" sem criar pedido, cobrança ou consentimento legal.
+
+A recuperação e a redefinição de senha continuam restritas: com `NODE_ENV=production`, `/api/auth/forgot` não devolve código e `/api/auth/reset` responde `403`. Use apenas dados fictícios na apresentação.
 
 ## Estrutura do projeto
 

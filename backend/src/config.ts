@@ -37,10 +37,11 @@ export const config = {
   corsOrigins: (process.env.CORS_ORIGIN ?? '').split(',').map((item) => item.trim()).filter(Boolean),
   renderJwtSecret: process.env.RENDER_JWT_SECRET?.trim() ?? '',
   adminPassword: process.env.ADMIN_PASSWORD?.trim() ?? '',
-  // Tokens, códigos e aprovações simuladas existem apenas fora de produção.
+  // Tokens e redefinições de senha simuladas existem apenas fora de produção.
   demoMode: process.env.NODE_ENV !== 'production',
-  // CPF do responsável é opcional por padrão (minimização de dados na LGPD).
-  requireGuardianCpf: process.env.REQUIRE_GUARDIAN_CPF === '1',
+  // A autorização do responsável é demonstração acadêmica também em produção;
+  // só uma desativação explícita por ambiente bloqueia o fluxo.
+  guardianDemoMode: process.env.GUARDIAN_DEMO_MODE !== '0',
   allowDestructiveSetup: process.env.ALLOW_DESTRUCTIVE_SETUP === '1',
   // Produtos de exemplo do TCC nao sao desejados no catalogo: so entram se
   // explicitamente habilitado. Por padrao a migracao e apenas aditiva.

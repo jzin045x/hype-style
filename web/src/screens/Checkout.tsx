@@ -61,6 +61,7 @@ export function CheckoutScreen() {
   const navigate = useNavigate();
   const { search, state } = useLocation();
   const tokenDireto = new URLSearchParams(search).get(DIRECT_PARAM);
+  const modoDemonstracao = new URLSearchParams(search).get('demo') === '1';
   /** Compra direta vem da sessão (com token) ou do estado da navegação. */
   const [itensDiretos] = useState<DirectItem[] | null>(
     () => lerCompraDireta(tokenDireto) ?? itensValidados((state as { itensDiretos?: unknown } | null)?.itensDiretos),
@@ -408,6 +409,26 @@ export function CheckoutScreen() {
       carteirinha: usarDoador && isDonor ? donorCard.trim() : '',
     };
     try {
+      if (modoDemonstracao) {
+        const situacao = await api.guardianAuthorizationStatus();
+        if (situacao.needsGuardianAuthorization) {
+          throw new Error('Confirme a autorização demonstrativa do responsável antes de concluir.');
+        }
+        setPedido({
+          id: 0,
+          subtotal: subtotalCheckout,
+          discount: desconto,
+          coupon: descontoInfo.codigo ?? null,
+          total,
+          status: 'demo',
+        });
+        setResumoPedido(snapshot);
+        const aviso = 'Simulação concluída. Nenhum pedido real foi criado.';
+        show(aviso);
+        setAnuncio(aviso);
+        setEtapa('confirmacao');
+        return;
+      }
       const resultado = await api.checkout(payload, idempotencia.current.chave);
       try {
         await renderApi.criarPedido({
@@ -472,6 +493,11 @@ export function CheckoutScreen() {
         <Text style={s.eyebrow}>HYPE STYLE / Checkout</Text>
         <Text style={ck.titulo}>Finalizar pedido</Text>
         <Text style={ck.subtitulo}>Confira seus dados, use seus descontos e escolha a forma de pagamento.</Text>
+        {modoDemonstracao ? (
+          <Text nativeID="hs-checkout-demo" style={{ color: '#93C5FD', fontSize: 13, lineHeight: 20, marginTop: 12 }}>
+            CHECKOUT DEMONSTRATIVO: simulação para o TCC. Nenhum pedido, pagamento ou autorização legal real é criado.
+          </Text>
+        ) : null}
         {itensDiretos ? (
           <Text style={{ color: '#93C5FD', fontSize: 13, lineHeight: 20, marginTop: 12 }}>
             Compra direta: este checkout contém somente o produto escolhido. Seu carrinho foi mantido.
@@ -492,6 +518,7 @@ export function CheckoutScreen() {
       {pedido && resumoPedido ? (
         <ConfirmationStep
           pedido={pedido}
+          demonstrativo={modoDemonstracao}
           pagamento={resumoPedido.pagamento}
           itens={resumoPedido.itens}
           entrega={resumoPedido.entrega}
@@ -566,7 +593,9 @@ export function CheckoutScreen() {
       <View style={{ marginTop: 20 }}>
         <Text style={{ color: '#94A3B8', fontSize: 11 }}>
           {pedido
-            ? `Pedido registrado por ${money(Number(pedido.total))}. Nenhuma cobrança foi realizada; o pagamento segue pendente.`
+            ? modoDemonstracao
+              ? 'Simulação concluída. Nenhum pedido real foi criado e nenhuma cobrança foi feita.'
+              : `Pedido registrado por ${money(Number(pedido.total))}. Nenhuma cobrança foi realizada; o pagamento segue pendente.`
             : `${money(total)} é uma estimativa visual; o valor final é recalculado no servidor antes de gravar o pedido. Nenhuma cobrança é realizada nesta etapa.`}
         </Text>
       </View>

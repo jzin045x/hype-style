@@ -8,13 +8,15 @@ import { C, s } from '../theme';
 
 /** Só aceita destinos locais do próprio site: nunca um open redirect. */
 function destinoSeguro(valor: string | null): string {
-  if (!valor || !valor.startsWith('/') || valor.startsWith('//') || valor.includes('\\')) return '/checkout';
+  if (!valor || !valor.startsWith('/') || valor.startsWith('//') || valor.includes('\\')) return '/checkout?demo=1';
   try {
     const url = new URL(valor, window.location.origin);
-    if (url.origin !== window.location.origin) return '/checkout';
+    if (url.origin !== window.location.origin) return '/checkout?demo=1';
+    // O retorno da autorização sempre usa o checkout demonstrativo.
+    url.searchParams.set('demo', '1');
     return `${url.pathname}${url.search}${url.hash}`;
   } catch {
-    return '/checkout';
+    return '/checkout?demo=1';
   }
 }
 
@@ -30,8 +32,8 @@ export function GuardianAuthorizationScreen() {
   const [carregando, setCarregando] = useState(true);
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
-  const [cpf, setCpf] = useState('');
   const [codigo, setCodigo] = useState('');
+  const [copiado, setCopiado] = useState(false);
   const [autorizacao, setAutorizacao] = useState<AutorizacaoLocal | null>(null);
   const [erro, setErro] = useState('');
   const [busy, setBusy] = useState(false);
@@ -67,15 +69,26 @@ export function GuardianAuthorizationScreen() {
       const resposta = await api.createGuardianAuthorization({
         guardianName: nome.trim(),
         guardianEmail: email.trim(),
-        ...(cpf.trim() ? { guardianCpf: cpf.trim() } : {}),
       });
       setAutorizacao(resposta);
       setCodigo('');
+      setCopiado(false);
       setStatus((atual) => atual ? { ...atual, needsGuardianAuthorization: true } : atual);
     } catch (falha) {
       setErro((falha as Error).message);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function copiarCodigo() {
+    if (!autorizacao?.code) return;
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('área de transferência indisponível');
+      await navigator.clipboard.writeText(autorizacao.code);
+      setCopiado(true);
+    } catch {
+      setErro('Copie o código selecionando o texto destacado acima.');
     }
   }
 
@@ -109,14 +122,17 @@ export function GuardianAuthorizationScreen() {
   const codigoAtivo = autorizacao?.status === 'pending' && Boolean(autorizacao.code);
 
   return (
-    <ScrollView contentContainerStyle={[s.container, { paddingTop: 50, paddingBottom: 70 }]}>
+    <ScrollView nativeID="hs-guardian-page" contentContainerStyle={[s.container, { paddingTop: 50, paddingBottom: 70 }]}>
       <Text style={s.eyebrow}>HYPE STYLE / Segurança para menores</Text>
       <Text style={s.pageTitle}>AUTORIZAÇÃO DO RESPONSÁVEL</Text>
       <Text style={[s.pageText, { maxWidth: 720 }]}>
         Compras de pessoas com menos de 18 anos só são liberadas após a confirmação do responsável legal.
       </Text>
+      <Text nativeID="hs-guardian-aviso" style={[s.formText, { color: C.blueLight, fontSize: 13, lineHeight: 19, maxWidth: 720 }]}>
+        DEMONSTRAÇÃO ACADÊMICA: nenhum e-mail, pagamento, compra ou autorização legal real é criado. Use apenas na apresentação do TCC.
+      </Text>
 
-      <View style={[s.formCard, { marginTop: 24, maxWidth: 620 }]}>
+      <View nativeID="hs-guardian-card" style={[s.formCard, { marginTop: 24, maxWidth: 620 }]}>
         {semData ? (
           <>
             <Text style={[s.formTitle, { fontSize: 22 }]}>Complete sua data de nascimento</Text>
@@ -132,7 +148,7 @@ export function GuardianAuthorizationScreen() {
             <Text style={[s.formTitle, { fontSize: 22 }]}>AUTORIZAÇÃO CONFIRMADA</Text>
             <Text style={[s.formText, { marginTop: 10 }]}>
               Confirmação simulada neste dispositivo para {autorizacao?.guardianName}.
-              Seu pedido continua como pendente até a confirmação do pagamento.
+              Nenhum pedido, pagamento ou consentimento legal real foi criado.
             </Text>
             <View style={{ marginTop: 20 }}>
               <Button title="Voltar ao checkout" onPress={() => navigate(redirect)} />
@@ -152,12 +168,11 @@ export function GuardianAuthorizationScreen() {
           <>
             <Text style={[s.formTitle, { fontSize: 22 }]}>1. Dados do responsável</Text>
             <Text style={[s.formText, { marginTop: 8 }]}>
-              O nome e o e-mail são usados somente para identificar quem confirmou a compra. O CPF é opcional; se informado, fica armazenado apenas como hash e últimos quatro dígitos.
+              O nome e o e-mail aparecem apenas nesta simulação. O CPF não é necessário e não é armazenado nesta demonstração.
             </Text>
             <View style={{ marginTop: 16 }}>
               <Field label="Nome completo do responsável" value={nome} onChangeText={setNome} placeholder="Nome do responsável legal" autoComplete="off" />
               <Field label="E-mail do responsável" value={email} onChangeText={setEmail} placeholder="responsavel@email.com" keyboardType="email-address" autoComplete="off" />
-              <Field label="CPF do responsável (opcional)" value={cpf} onChangeText={setCpf} placeholder="000.000.000-00" keyboardType="numeric" autoComplete="off" />
             </View>
 
             <View style={{ marginTop: 6 }}>
@@ -169,25 +184,34 @@ export function GuardianAuthorizationScreen() {
             </View>
 
             {autorizacao?.status === 'pending' ? (
-              <View style={{ marginTop: 24, borderWidth: 1, borderColor: 'rgba(96,165,250,0.42)', borderRadius: 14, padding: 18 }}>
+              <View nativeID="hs-guardian-code-box" style={{ marginTop: 24, borderWidth: 1, borderColor: 'rgba(96,165,250,0.42)', borderRadius: 14, padding: 18 }}>
                 <Text style={[s.label, { marginBottom: 8 }]}>2. Código de uso único</Text>
                 {codigoAtivo ? (
                   <>
                     <View style={{ backgroundColor: 'rgba(3,8,20,0.88)', borderWidth: 1, borderColor: '#1E3A6B', borderRadius: 12, paddingVertical: 16, alignItems: 'center' }}>
                       <Text
                         nativeID="hs-guardian-codigo"
+                        selectable
                         style={{ color: C.blueLight, fontSize: 28, fontWeight: '900', letterSpacing: 7 }}
                       >
                         {autorizacao.code}
                       </Text>
                     </View>
+                    <TouchableOpacity
+                      testID="hs-guardian-copiar"
+                      accessibilityRole="button"
+                      onPress={() => void copiarCodigo()}
+                      style={[s.btn, s.btnOutline, { marginTop: 10 }]}
+                    >
+                      <Text style={[s.btnText, s.btnOutlineText]}>{copiado ? 'Código copiado' : 'Copiar código'}</Text>
+                    </TouchableOpacity>
                     {autorizacao?.emailSimulado ? (
                       <Text style={[s.mutedText, { marginTop: 8, fontSize: 12 }]}>
                         {autorizacao.emailSimulado}
                       </Text>
                     ) : null}
                     <Text style={[s.mutedText, { marginTop: 10, fontSize: 12 }]}>
-                      Simulação local: mostre este código ao responsável e digite-o abaixo neste mesmo dispositivo. Nenhum e-mail real foi enviado. Válido por 30 minutos; gerar outro revoga este.
+                      Nenhuma mensagem real foi enviada. Mostre este código ao responsável e digite-o abaixo; ele expira em 30 minutos e é invalidado ao gerar outro.
                     </Text>
                     <View style={{ marginTop: 16 }}>
                       <Field label="Código digitado pelo responsável (simulação)" value={codigo} onChangeText={(valor) => setCodigo(valor.toUpperCase())} placeholder="CÓDIGO DE 8 CARACTERES" autoComplete="off" />

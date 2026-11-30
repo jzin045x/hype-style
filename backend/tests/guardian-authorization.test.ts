@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 // Isolamento igual ao dos testes existentes: nada depende do .env da máquina.
@@ -18,7 +19,6 @@ const {
   normalizarCodigo,
   gerarCodigo,
   hashToken,
-  hashCpf,
   codigoExpirado,
   guardianSchema,
 } = await import('../src/routes/guardian-authorization.js');
@@ -64,12 +64,16 @@ test('código de uso único é opaco, normalizável e comparável por hash', () 
   assert.notEqual(gerarCodigo(), gerarCodigo());
 });
 
-test('CPF é armazenado só como hash e últimos dígitos, nunca em claro', () => {
-  const hash = hashCpf('123.456.789-09');
-  assert.equal(hash, hashCpf('12345678909'));
-  assert.notEqual(hash, hashCpf('12345678908'));
-  assert.equal(hash.includes('12345678909'), false);
-  assert.equal(hash.length, 64);
+test('CPF informado é ignorado: nada é preparado para persistência', () => {
+  const comCpf = guardianSchema.parse({
+    guardianName: 'Maria Silva',
+    guardianEmail: 'maria@example.com',
+    guardianCpf: '123.456.789-09',
+  });
+  assert.equal((comCpf as Record<string, unknown>).guardianCpf, undefined);
+  const fonte = readFileSync(new URL('../src/routes/guardian-authorization.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(fonte, /guardian_cpf_hash/);
+  assert.doesNotMatch(fonte, /function hashCpf/);
 });
 
 test('código expirado é recusado; datas inválidas são tratadas como expiradas', () => {
@@ -89,12 +93,9 @@ test('formulário exige nome e e-mail do responsável; CPF é opcional por padr�
   assert.throws(() => guardianSchema.parse({ guardianName: 'Maria Silva', guardianEmail: 'invalido' }));
 });
 
-test('CPF do responsável, quando informado, precisa ter 11 dígitos', () => {
-  assert.throws(() => guardianSchema.parse({
-    guardianName: 'Maria Silva', guardianEmail: 'maria@example.com', guardianCpf: '1234',
-  }));
+test('CPF inválido também é ignorado: nome e e-mail continuam válidos', () => {
   const comCpf = guardianSchema.parse({
-    guardianName: 'Maria Silva', guardianEmail: 'maria@example.com', guardianCpf: '123.456.789-09',
+    guardianName: 'Maria Silva', guardianEmail: 'maria@example.com', guardianCpf: '1234',
   });
-  assert.equal(comCpf.guardianCpf, '123.456.789-09');
+  assert.equal((comCpf as Record<string, unknown>).guardianCpf, undefined);
 });

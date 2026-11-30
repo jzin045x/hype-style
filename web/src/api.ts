@@ -654,8 +654,8 @@ export const api = {
       body: JSON.stringify({ token: getRenderToken(), nome, email }),
     }),
   me: () => request<User>('/auth/me'),
-  // Autorização do responsável: código local de uso único, envio simulado na demo.
-  createGuardianAuthorization: (data: { guardianName: string; guardianEmail: string; guardianCpf?: string }) =>
+  // Autorização demonstrativa: código de uso único, sem CPF e sem e-mail real.
+  createGuardianAuthorization: (data: { guardianName: string; guardianEmail: string }) =>
     request<GuardianAuthorization & { code: string; emailSimulado?: string }>('/guardian-authorizations', {
       method: 'POST', body: JSON.stringify(data),
     }),

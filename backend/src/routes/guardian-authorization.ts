@@ -7,13 +7,10 @@ import { pool, query } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 
 /**
- * Autorização local para compras feitas por menores de 18 anos.
- *
- * Fluxo de demonstração do TCC: o código é gerado no backend, exibido na tela
- * e "enviado" apenas como prévia simulada. Não há provedor de e-mail e a
- * confirmação acontece neste mesmo dispositivo. Fora de NODE_ENV=production
- * isso é explícito na resposta e na tela; em produção as rotas de geração e
- * confirmação são bloqueadas.
+ * Autorização demonstrativa para o TCC: o código é gerado no backend, exibido
+ * na tela e apenas simulado como envio. Não há e-mail, pagamento nem pedido
+ * real. O fluxo funciona também em produção; nada aqui depende de demoMode,
+ * que continua reservado à recuperação de senha.
  */
 
 export const IDADE_MINIMA = 18;
@@ -105,17 +102,10 @@ export function gerarCodigo(): string {
   return codigo;
 }
 
-/** HMAC com segredo do servidor: o código/CPF completo nunca é persistido. */
+/** HMAC com segredo do servidor: o código completo nunca é persistido. */
 export function hashToken(codigo: string): string {
   return crypto.createHmac('sha256', config.jwt.secret)
     .update(`guardian-token:${normalizarCodigo(codigo)}`)
-    .digest('hex');
-}
-
-export function hashCpf(cpf: string): string {
-  const digitos = cpf.replace(/\D/g, '');
-  return crypto.createHmac('sha256', config.jwt.secret)
-    .update(`guardian-cpf:${digitos}`)
     .digest('hex');
 }
 
@@ -130,22 +120,9 @@ export function codigoExpirado(expiraEm: Date | string | number, agora: Date = n
   return !data || data.getTime() <= agora.getTime();
 }
 
-const cpfSchema = z.string().trim().refine((valor) => /^\d{11}$/.test(valor.replace(/\D/g, '')), {
-  message: 'Informe um CPF com 11 dígitos.',
-});
-
 export const guardianSchema = z.object({
   guardianName: z.string().trim().min(2, 'Informe o nome completo do responsável.').max(120),
   guardianEmail: z.string().trim().toLowerCase().email('Informe um e-mail válido.'),
-  guardianCpf: cpfSchema.optional(),
-}).superRefine((data, contexto) => {
-  if (config.requireGuardianCpf && !data.guardianCpf) {
-    contexto.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ['guardianCpf'],
-      message: 'Informe o CPF do responsável.',
-    });
-  }
 });
 
 const confirmacaoSchema = z.object({
@@ -160,7 +137,7 @@ export interface GuardianCodeDelivery {
 export const entregaCodigo: GuardianCodeDelivery = {
   async deliver({ code, guardianEmail }) {
     return {
-      simulacao: `DEMONSTRACAO - nenhum e-mail enviado. Destinatário simulado: ${guardianEmail}. Código: ${code}.`,
+      simulacao: `DEMONSTRACAO ACADEMICA - nenhum e-mail enviado. Destinatário simulado: ${guardianEmail}. Código: ${code}.`,
     };
   },
 };
@@ -195,8 +172,6 @@ interface AutorizacaoRow extends RowDataPacket {
   user_id: number;
   guardian_name: string;
   guardian_email: string;
-  guardian_cpf_hash: string | null;
-  guardian_cpf_last4: string | null;
   token_hash: string;
   status: 'pending' | 'confirmed' | 'expired' | 'revoked';
   expires_at: Date | string;
@@ -204,14 +179,14 @@ interface AutorizacaoRow extends RowDataPacket {
   confirmed_at: Date | string | null;
 }
 
-/** Nunca devolve token_hash nem CPF completo/hash. */
+/** Nunca devolve o hash do código nem dados de CPF. */
 function visaoPublica(row: AutorizacaoRow) {
   return {
     id: row.id,
     status: row.status,
     guardianName: row.guardian_name,
     guardianEmail: row.guardian_email,
-    guardianCpfLast4: row.guardian_cpf_last4 ?? '',
+    guardianCpfLast4: '',
     expiresAt: row.expires_at,
     createdAt: row.created_at,
     confirmedAt: row.confirmed_at ?? null,
@@ -224,11 +199,10 @@ guardianAuthorizationRouter.use(requireAuth);
 guardianAuthorizationRouter.post('/', async (req, res) => {
   try {
     const data = guardianSchema.parse(req.body);
-    if (!config.demoMode) {
-      res.status(403).json({ error: 'Autorização do responsável disponível apenas na demonstração local.' });
+    if (!config.guardianDemoMode) {
+      res.status(403).json({ error: 'Autorização demonstrativa desativada neste ambiente.' });
       return;
     }
-    const digitos = data.guardianCpf?.replace(/\D/g, '') ?? '';
 
     // Uma autorização ativa por usuário: gerar outra revoga a anterior.
     await query(
@@ -241,17 +215,13 @@ guardianAuthorizationRouter.post('/', async (req, res) => {
     const expiraEm = new Date(Date.now() + VALIDADE_CODIGO_MS);
     const resultado = await query<ResultSetHeader>(
       `INSERT INTO guardian_authorizations
-        (user_id, guardian_name, guardian_email, guardian_cpf_hash, guardian_cpf_last4,
-         token_hash, status, expires_at)
+        (user_id, guardian_name, guardian_email, token_hash, status, expires_at)
        VALUES
-        (:userId, :guardianName, :guardianEmail, :guardianCpfHash, :guardianCpfLast4,
-         :tokenHash, 'pending', :expiresAt)`,
+        (:userId, :guardianName, :guardianEmail, :tokenHash, 'pending', :expiresAt)`,
       {
         userId: req.user!.id,
         guardianName: data.guardianName,
         guardianEmail: data.guardianEmail,
-        guardianCpfHash: digitos ? hashCpf(digitos) : null,
-        guardianCpfLast4: digitos ? digitos.slice(-4) : null,
         tokenHash: hashToken(codigo),
         expiresAt: expiraEm,
       },
@@ -331,8 +301,8 @@ guardianAuthorizationRouter.post('/:id/confirm', async (req, res) => {
     res.status(400).json({ error: 'Autorização inválida.' });
     return;
   }
-  if (!config.demoMode) {
-    res.status(403).json({ error: 'Confirmação disponível apenas na demonstração local.' });
+  if (!config.guardianDemoMode) {
+    res.status(403).json({ error: 'Autorização demonstrativa desativada neste ambiente.' });
     return;
   }
 
