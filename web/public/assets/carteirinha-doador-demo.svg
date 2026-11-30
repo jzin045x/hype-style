@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Carteirinha ilustrativa de doador, número fictício 12345">
+  <rect width="640" height="360" rx="26" fill="#050505"/>
+  <rect x="14" y="14" width="612" height="332" rx="22" fill="#080D18" stroke="#2563EB" stroke-width="2"/>
+  <rect x="14" y="14" width="612" height="72" rx="22" fill="#2563EB"/>
+  <rect x="14" y="62" width="612" height="24" fill="#2563EB"/>
+  <text x="44" y="62" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="27" font-weight="700" letter-spacing="2">HYPE STYLE · DOADOR</text>
+  <circle cx="512" cy="176" r="58" fill="none" stroke="#3B82F6" stroke-width="3"/>
+  <path d="M512 138 L523 165 L552 168 L530 186 L538 214 L512 199 L486 214 L494 186 L472 168 L501 165 Z" fill="#3B82F6"/>
+  <text x="44" y="148" fill="#93C5FD" font-family="Arial, sans-serif" font-size="17" letter-spacing="3">CARTEIRINHA DE DOADOR</text>
+  <text x="44" y="232" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="62" font-weight="700" letter-spacing="8">12345</text>
+  <text x="44" y="274" fill="#64748B" font-family="Arial, sans-serif" font-size="15">NÚMERO ILUSTRATIVO · NÃO É DOCUMENTO</text>
+  <rect x="14" y="298" width="612" height="48" fill="rgba(37,99,235,0.16)"/>
+  <text x="44" y="329" fill="#BFDBFE" font-family="Arial, sans-serif" font-size="19" font-weight="700" letter-spacing="1">DEMONSTRAÇÃO ACADÊMICA — DADOS FICTÍCIOS</text>
+</svg>

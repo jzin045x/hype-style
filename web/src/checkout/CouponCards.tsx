@@ -4,6 +4,7 @@ import { money } from '../api';
 import { CheckoutField } from './CheckoutField';
 import { DonorProof } from './DonorProof';
 import { calcularDesconto, dataBR, descricaoAcumulo, descricaoExclusividade, descricaoProdutos, descricaoUso } from './coupons';
+import { CUPOM_CARIDADE_DEMO, itensFaltantesDemo } from './donorDemo';
 import { ck } from './styles';
 import type { CheckoutCoupon } from './types';
 
@@ -36,7 +37,9 @@ export function CouponCards({
   subtotal, itens, isDonor, usarDoador, doadorAplicado, pendenteDoador, onDoador,
   donorCard, onDonorCard, erroDonorCard,
   donorProof, donorProofName, onDonorProof, onDonorProofError, onDonorProofRemover, erroDonorProof,
+  modoDemonstracao,
 }: {
+  modoDemonstracao: boolean;
   cupons: CheckoutCoupon[];
   codigo: string;
   onCodigo: (valor: string) => void;
@@ -65,6 +68,9 @@ export function CouponCards({
   const [detalhes, setDetalhes] = useState<string | null>(null);
   const [copiado, setCopiado] = useState('');
   const digitado = codigo.trim().toUpperCase();
+  const faltantesDemo = modoDemonstracao
+    ? itensFaltantesDemo({ usarDoador, carteirinha: donorCard, comprovante: donorProof })
+    : [];
 
   async function copiarCodigo(item: CheckoutCoupon) {
     const ok = await copiar(item.code);
@@ -174,6 +180,43 @@ export function CouponCards({
         );
       })}
 
+      {modoDemonstracao ? (
+        <View nativeID="hs-doador-demo" style={{ marginTop: 18 }}>
+          <img
+            src="/assets/carteirinha-doador-demo.svg"
+            alt="Carteirinha ilustrativa de doador com número fictício 12345"
+            style={{ width: '100%', maxWidth: 360, borderRadius: 12, border: '1px solid #2563EB' }}
+          />
+          <Text style={[ck.cardDica, { marginTop: 8 }]}>
+            Exemplo fictício: 12345 — qualquer número e qualquer imagem são aceitos nesta demonstração.
+          </Text>
+          <View
+            nativeID="hs-cupom-CARIDADE"
+            testID="hs-cupom-CARIDADE"
+            style={[ck.cupomCard, faltantesDemo.length === 0 && ck.cupomCardAtivo]}
+          >
+            <View style={ck.cupomTopo}>
+              <View style={{ flex: 1 }}>
+                <Text style={ck.cupomCodigo}>{CUPOM_CARIDADE_DEMO}</Text>
+                <Text style={ck.cupomPercentual}>35% OFF</Text>
+                <Text style={faltantesDemo.length === 0 ? ck.cupomEconomia : ck.erro}>
+                  {faltantesDemo.length === 0
+                    ? 'Liberado — 35% de doador'
+                    : `Bloqueado: ${faltantesDemo.join(' ')}`}
+                </Text>
+              </View>
+            </View>
+            <TouchableOpacity
+              testID="hs-usar-CARIDADE"
+              accessibilityRole="button"
+              onPress={() => onUsar(CUPOM_CARIDADE_DEMO)}
+              style={[ck.botaoOutline, { width: '100%', marginTop: 12 }]}
+            >
+              <Text style={[ck.botaoOutlineTexto, { fontSize: 12 }]}>Usar cupom CARIDADE</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      ) : null}
       {pendenteDoador ? (
         <View nativeID="hs-doador-pendente" style={{ marginTop: 14, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#FBBF24', backgroundColor: 'rgba(251,191,36,0.08)' }}>
           <Text role="alert" style={{ color: '#FDE68A', fontSize: 13, lineHeight: 19 }}>
@@ -209,12 +252,16 @@ export function CouponCards({
           <CheckoutField
             nativeID="hs-carteirinha" label="Número da carteirinha de doador"
             value={donorCard} onChangeText={onDonorCard}
-            placeholder="Informe o número da sua carteirinha"
+            placeholder={modoDemonstracao ? 'Exemplo: 12345 (qualquer número serve)' : 'Informe o número da sua carteirinha'}
             error={erroDonorCard}
-            descricao="Informe o número que consta na sua carteirinha de doador."
+            descricao={modoDemonstracao
+              ? 'Demonstração acadêmica: qualquer número preenchido é aceito, sem conferência de carteirinha.'
+              : 'Informe o número que consta na sua carteirinha de doador.'}
           />
           <DonorProof
+            modoDemonstracao={modoDemonstracao}
             nome={donorProofName}
+            proof={donorProof}
             erro={erroDonorProof}
             onSelecionar={onDonorProof}
             onErro={onDonorProofError}

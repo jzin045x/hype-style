@@ -17,6 +17,7 @@ import { StepProgress } from '../checkout/StepProgress';
 import { consultarCep, mascaraCep, somenteDigitos } from '../checkout/cep';
 import { DIRECT_PARAM, comoItensDeResumo, itensValidados, lerCompraDireta, limparCompraDireta, type DirectItem } from '../checkout/direct';
 import { CUPONS_BASE, calcularDesconto } from '../checkout/coupons';
+import { CUPOM_CARIDADE_DEMO, dadosDoadorCompletos, itensFaltantesDemo } from '../checkout/donorDemo';
 import { ck } from '../checkout/styles';
 import { CARTAO_VAZIO, type CartaoCampo, type CartaoPreview, type CheckoutCoupon, type CheckoutForm, type CreatedOrder, type PaymentId, type Step } from '../checkout/types';
 
@@ -248,8 +249,10 @@ export function CheckoutScreen() {
     product_id: item.product_id,
     subtotal: Number(item.subtotal ?? item.price * item.quantity),
   }));
-  // O desconto de doador só vale quando a carteirinha e o anexo estão completos.
-  const doadorDadosCompletos = cuponsAtivos && isDonor && usarDoador && donorCard.trim().length >= 4 && Boolean(donorProof);
+  // No checkout real, carteirinha ≥4 e anexo; na demonstração, basta preencher os três campos.
+  const doadorDadosCompletos = cuponsAtivos && dadosDoadorCompletos({
+    modoDemonstracao, isDonor, usarDoador, carteirinha: donorCard, comprovante: donorProof,
+  });
   const codigo = coupon.trim().toUpperCase();
   const cupomEscolhido = cuponsAtivos ? cupons.find((item) => item.code === codigo) : undefined;
   const descontoInfo = calcularDesconto({
@@ -264,12 +267,15 @@ export function CheckoutScreen() {
 
   function aplicarDoador() {
     setPendenteDoador(false);
-    setCoupon('');
+    const caridade = modoDemonstracao && codigo === CUPOM_CARIDADE_DEMO;
+    if (!caridade) setCoupon('');
     setErroCupom('');
     setErroDonorCard('');
     setErroDonorProof('');
-    setAnuncio('Cupom DOADOR35 aplicado: 35% de desconto.');
-    rolarPara('hs-cupom-DOADOR35');
+    setAnuncio(caridade
+      ? 'Cupom CARIDADE liberado: 35% de doador aplicado.'
+      : 'Cupom DOADOR35 aplicado: 35% de desconto.');
+    rolarPara(caridade ? 'hs-cupom-CARIDADE' : 'hs-cupom-DOADOR35');
   }
 
   function solicitarDoador() {
@@ -296,6 +302,35 @@ export function CheckoutScreen() {
   }
 
   function aplicarCodigo(codigoCupom: string) {
+    if (codigoCupom === CUPOM_CARIDADE_DEMO) {
+      if (!modoDemonstracao) {
+        setErroCupom('Cupom disponível apenas na demonstração acadêmica.');
+        setAnuncio('Cupom disponível apenas na demonstração acadêmica.');
+        return;
+      }
+      const faltantes = itensFaltantesDemo({
+        usarDoador: usarDoador && isDonor, carteirinha: donorCard, comprovante: donorProof,
+      });
+      if (faltantes.length > 0) {
+        const mensagem = `Para usar CARIDADE: ${faltantes.join(' ')}`;
+        setErroCupom(mensagem);
+        setAnuncio(mensagem);
+        setCoupon(CUPOM_CARIDADE_DEMO);
+        setPendenteDoador(true);
+        rolarPara('hs-doador-demo');
+        return;
+      }
+      setIsDonor(true);
+      setUsarDoador(true);
+      setPendenteDoador(false);
+      setErroCupom('');
+      setErroDonorCard('');
+      setErroDonorProof('');
+      setCoupon(CUPOM_CARIDADE_DEMO);
+      setAnuncio('Cupom CARIDADE liberado: 35% de doador aplicado.');
+      rolarPara('hs-cupom-CARIDADE');
+      return;
+    }
     if (codigoCupom === 'DOADOR35') {
       solicitarDoador();
       return;
@@ -311,6 +346,10 @@ export function CheckoutScreen() {
   }
 
   function aplicarCupom() {
+    if (codigo === CUPOM_CARIDADE_DEMO) {
+      aplicarCodigo(CUPOM_CARIDADE_DEMO);
+      return;
+    }
     const encontrado = cupons.find((item) => item.code === codigo);
     if (!encontrado) {
       setErroCupom('Cupom não encontrado entre os cupons disponíveis.');
@@ -332,7 +371,7 @@ export function CheckoutScreen() {
     setUsarDoador(proximo);
     if (proximo) {
       setIsDonor(true);
-      setCoupon('');
+      if (!(modoDemonstracao && codigo === CUPOM_CARIDADE_DEMO)) setCoupon('');
       setErroCupom('');
       setErroDonorCard('');
       setErroDonorProof('');
@@ -356,7 +395,17 @@ export function CheckoutScreen() {
       irPara('entrega');
       return;
     }
-    if (usarDoador && isDonor && donorCard.trim().length < 4) {
+    if (modoDemonstracao && usarDoador && isDonor && !doadorDadosCompletos) {
+      const mensagem = `Para usar o desconto de doador: ${itensFaltantesDemo({
+        usarDoador: true, carteirinha: donorCard, comprovante: donorProof,
+      }).join(' ')}`;
+      setErro(mensagem);
+      setAnuncio(mensagem);
+      setPendenteDoador(true);
+      rolarPara('hs-doador-demo');
+      return;
+    }
+    if (!modoDemonstracao && usarDoador && isDonor && donorCard.trim().length < 4) {
       setErroDonorCard('Informe o número da carteirinha de doador (mínimo de 4 caracteres).');
       setErro('Informe a carteirinha de doador para usar o desconto de 35%.');
       setAnuncio('Informe a carteirinha de doador para usar o desconto de 35%.');
@@ -549,6 +598,7 @@ export function CheckoutScreen() {
                 {cuponsAtivos ? (
                   <View style={{ marginTop: 20 }}>
                     <CouponCards
+                      modoDemonstracao={modoDemonstracao}
                       cupons={cupons} codigo={codigo} onCodigo={setCoupon}
                     onAplicar={aplicarCupom} onRemover={() => { setCoupon(''); setErroCupom(''); setPendenteDoador(false); }}
                     onUsar={aplicarCodigo}
